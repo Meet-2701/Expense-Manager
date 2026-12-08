@@ -69,7 +69,16 @@ check(
 const beforeMonths = await months();
 const beforeTotals = await totalsFor(monthKey);
 check("months() returns rows", beforeMonths.length > 0, `${beforeMonths.length} months`);
-check("newest month first", beforeMonths[0]?.key === monthKey, beforeMonths[0]?.key);
+check(
+  "months are newest-first",
+  beforeMonths.every((m, i) => i === 0 || beforeMonths[i - 1].key > m.key),
+  beforeMonths.map((m) => m.key).join(" "),
+);
+check(
+  "current month is listed",
+  beforeMonths.some((m) => m.key === monthKey),
+  monthKey,
+);
 
 // 3. Write path
 const category = await db.category.findFirst({ where: { name: "Food" }, select: { id: true } });
@@ -118,7 +127,7 @@ check(
 const stored = await hashPasscode("correct horse battery");
 check("hash verifies the right passcode", await verifyPasscodeHash("correct horse battery", stored));
 check("hash rejects the wrong passcode", (await verifyPasscodeHash("wrong", stored)) === false);
-check("hash is salted (scrypt format)", stored.startsWith("scrypt$16384$8$1$"));
+check("hash is salted (scrypt format)", stored.startsWith("scrypt:16384:8:1:"));
 
 // 6. Clean up the probe row for real
 await db.entry.delete({ where: { id: probe.id } });
