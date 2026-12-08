@@ -36,13 +36,24 @@ export function EntryForm({
     }
   }, [state, amount]);
 
+  // Keyboard shortcut: Enter on amount field moves to next field
+  const handleAmountKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter" && amount && !e.shiftKey) {
+      e.preventDefault();
+      const nextFocus = document.querySelector(
+        'input[name="note"], textarea[name="note"]',
+      ) as HTMLElement;
+      nextFocus?.focus();
+    }
+  };
+
   const numeric = Number(amount);
   const valid = Number.isFinite(numeric) && numeric > 0;
   const wantsCategory = direction === "give";
 
   if (saved) {
     return (
-      <div className="py-10 text-center">
+      <div className="py-8 text-center">
         <p className="text-[15px] font-medium">Entry saved</p>
         <p className="mt-1.5 text-[13px] text-muted">
           {direction === "give" ? "Out" : "In"} · ₹{savedAmount}
@@ -55,7 +66,7 @@ export function EntryForm({
             setSaved(false);
             setSavedAmount("");
           }}
-          className="mt-6 h-10 rounded-[8px] border border-rule px-4 text-[13px] font-medium transition-colors hover:border-ink/25"
+          className="mt-4 h-10 rounded-[8px] border border-rule px-4 text-[13px] font-medium transition-colors hover:border-ink/25"
         >
           Add another
         </button>
@@ -97,9 +108,9 @@ export function EntryForm({
         </button>
       </div>
 
-      <label className="mt-9 block">
+      <label className="mt-7 block">
         <span className="sr-only">Amount in rupees</span>
-        <span className="flex items-baseline gap-2.5 border-b border-rule pb-4">
+        <span className="flex items-baseline gap-2.5 border-b border-rule pb-3">
           <span aria-hidden className="text-[22px] font-medium text-muted">
             ₹
           </span>
@@ -107,19 +118,20 @@ export function EntryForm({
             name="amount"
             value={amount}
             onChange={(event) => setAmount(event.target.value.replace(/[^\d.]/g, ""))}
+            onKeyDown={handleAmountKeyDown}
             inputMode="decimal"
             autoComplete="off"
             placeholder="0"
-            className="min-w-0 flex-1 bg-transparent text-[52px] font-semibold leading-none tracking-[-0.03em] tabular-nums outline-none placeholder:text-rule"
+            className="min-w-0 flex-1 bg-transparent text-[48px] font-semibold leading-none tracking-[-0.03em] tabular-nums outline-none placeholder:text-rule"
           />
         </span>
       </label>
 
-      <fieldset className="mt-7">
+      <fieldset className="mt-5">
         <legend className="text-[12.5px] text-muted">
           {wantsCategory ? "Category" : "Category (optional)"}
         </legend>
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-2 flex flex-wrap gap-2">
           {categories.map((category) => {
             const selected = categoryId === category.id;
             return (
@@ -128,7 +140,7 @@ export function EntryForm({
                 type="button"
                 aria-pressed={selected}
                 onClick={() => setCategoryId(selected ? null : category.id)}
-                className={`h-9 rounded-full border px-3.5 text-[12.5px] font-medium transition-colors ${
+                className={`h-8 rounded-full border px-3 text-[12.5px] font-medium transition-colors ${
                   selected
                     ? "border-ink bg-ink text-paper"
                     : "border-rule text-muted hover:border-ink/30 hover:text-ink"
@@ -141,7 +153,7 @@ export function EntryForm({
         </div>
       </fieldset>
 
-      <label className="mt-7 block">
+      <label className="mt-5 block">
         <span className="text-[12.5px] text-muted">Note (optional)</span>
         <textarea
           name="note"
@@ -150,23 +162,23 @@ export function EntryForm({
           rows={2}
           maxLength={500}
           placeholder="What was it for?"
-          className="mt-2 w-full resize-none rounded-[8px] border border-rule bg-paper px-3 py-2.5 text-[14px] leading-relaxed outline-none placeholder:text-muted/60"
+          className="mt-1.5 w-full resize-none rounded-[8px] border border-rule bg-paper px-3 py-2 text-[14px] leading-relaxed outline-none placeholder:text-muted/60"
         />
       </label>
 
-      <label className="mt-5 block">
+      <label className="mt-4 block">
         <span className="text-[12.5px] text-muted">Date</span>
         <input
           name="date"
           type="date"
           value={date}
           onChange={(event) => setDate(event.target.value)}
-          className="mt-2 h-11 w-full rounded-[8px] border border-rule bg-paper px-3 text-[14px] tabular-nums outline-none"
+          className="mt-1.5 h-10 w-full rounded-[8px] border border-rule bg-surface px-3 text-[14px] tabular-nums outline-none focus:border-accent"
         />
       </label>
 
       {state && "error" in state && state.error ? (
-        <p role="alert" className="mt-5 text-[13px] text-give">
+        <p role="alert" className="mt-4 text-[13px] text-give">
           {state.error}
         </p>
       ) : null}
@@ -174,7 +186,7 @@ export function EntryForm({
       <button
         type="submit"
         disabled={pending || !valid || (wantsCategory && !categoryId)}
-        className="mt-8 h-12 w-full rounded-[8px] bg-ink text-[14px] font-medium text-paper transition-opacity enabled:hover:opacity-90 disabled:opacity-35"
+        className="mt-6 h-11 w-full rounded-[8px] bg-ink text-[14px] font-medium text-paper transition-opacity enabled:hover:opacity-90 disabled:opacity-35"
       >
         {pending ? "Saving…" : "Save entry"}
       </button>

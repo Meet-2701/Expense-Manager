@@ -35,7 +35,7 @@ export default async function MonthPage({
         </div>
         <Link
           href="/add"
-          className="text-[13px] font-medium text-accent underline-offset-4 hover:underline"
+          className="h-10 rounded-[8px] bg-ink px-4 text-[13px] font-medium text-paper transition-opacity hover:opacity-90"
         >
           Add entry
         </Link>
