@@ -38,7 +38,7 @@ Ticket resolutions:
 - [Delivery target](./issues/04-delivery-target.md): responsive web + PWA manifest, no offline; app-like mobile shell.
 - [Design direction](./issues/05-design-direction.md): ledger page, not dashboard cards; tokens in [DESIGN.md](../../DESIGN.md).
 - [Schema and migrations](./issues/06-schema-and-migrations.md): `categories` + `entries`, paise integers, `date` as a calendar date, soft delete, migration applied to Neon.
-- [Provisioning](./issues/07-provision-infrastructure.md): Neon linked and seeded, git initialised; Vercel + passcode remain with the user.
+- [Provisioning](./issues/07-provision-infrastructure.md): Neon linked and seeded, git pushed to GitHub, passcode set locally; Vercel remains with the user.
 
 ## Build progress
 

@@ -28,8 +28,10 @@ No file/blob storage: attachments were dropped from v1.
 
 Project `green-cloud-37215922`, org `org-snowy-shape-27552128`, branch `production` (`br-old-wave-bi2n2yad`), region `ap-southeast-1`. Migration `20261208052056_init` applied and `npm run db:seed` loaded 8 categories + 25 entries. `neon.ts` holds the branch policy (non-default branches expire after 7 days).
 
-**Git — done locally.** `git init`, remote `origin` → `https://github.com/Meet-2701/Expense-Manager.git`, `main` + `dev` + `feat/persistence-and-auth` all at commit `0eaeae4`. Push is pending GitHub credentials in this environment (no `gh`, no cached HTTPS login) — run `git push -u origin main dev` once signed in.
+**Git — pushed.** `git init`, remote `origin` → `https://github.com/Meet-2701/Expense-Manager.git`. `main`, `dev` and `feat/persistence-and-auth` are on the remote and tracking.
 
 **Still the user's:** Vercel is not linked (needs their account). Add `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `AUTH_SECRET`, `PASSCODE_HASH` there, and run `npm run passcode:hash` locally to mint the last two — the passcode itself never goes through chat. Then confirm `dev` → preview and `main` → production.
 
 **Auth gate:** `proxy.ts` redirects anonymous traffic to `/login`; `lib/auth-guard.ts` protects every page and Server Action; the session is a `jose` HS256 httpOnly cookie (30 days) and the passcode is stored only as a scrypt hash. Production refuses to serve (503) while `PASSCODE_HASH`/`AUTH_SECRET` are missing; development lets you in so the app is usable before secrets exist. Five wrong tries in ten minutes are throttled per instance.
+
+**Hash format is `scrypt:N:r:p:salt:key`, not `$`-separated.** Next.js pipes every `.env.local` value through `@next/env`'s expander, which rewrites `$name` to an empty string when no such variable exists — a `scrypt$16384$…` hash arrives in the app mangled, `authConfigured()` returns false and the gate silently opens. Verified: the `$` form reached the running app with all `$` stripped (130 → 88 chars). `verifyPasscodeHash()` still accepts the legacy `$` form; only the emitted format changed.

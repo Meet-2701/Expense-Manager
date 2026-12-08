@@ -20,7 +20,12 @@ const P = 1;
 const KEY_LENGTH = 64;
 
 /**
- * Stored format: `scrypt$N$r$p$saltBase64$keyBase64`.
+ * Stored format: `scrypt:N:r:p:saltBase64:keyBase64`.
+ *
+ * Deliberately not `$`-separated. Next.js runs every value from `.env.local`
+ * through `@next/env`'s expander, which rewrites `$name` to an empty string
+ * when `name` is not a real variable — a `$`-delimited hash arrives in the app
+ * mangled and the gate silently falls back to "not configured".
  * Only a hash ever leaves the operator's machine.
  */
 export async function hashPasscode(passcode: string): Promise<string> {
@@ -38,7 +43,7 @@ export async function hashPasscode(passcode: string): Promise<string> {
     P,
     salt.toString("base64"),
     key.toString("base64"),
-  ].join("$");
+  ].join(":");
 }
 
 export async function verifyPasscodeHash(
@@ -47,7 +52,8 @@ export async function verifyPasscodeHash(
 ): Promise<boolean> {
   if (!stored) return false;
 
-  const parts = stored.split("$");
+  // Accept the legacy `$` separator too, so an older hash still verifies.
+  const parts = stored.split(/[$:]/);
   if (parts.length !== 6 || parts[0] !== "scrypt") return false;
 
   const [, n, r, p, saltB64, keyB64] = parts;
@@ -68,5 +74,5 @@ export async function verifyPasscodeHash(
 export function authConfigured(): boolean {
   const hash = process.env.PASSCODE_HASH;
   const secret = process.env.AUTH_SECRET;
-  return Boolean(hash?.startsWith("scrypt$")) && Boolean(secret && secret.length >= 32);
+  return /^scrypt[$:]/.test(hash ?? "") && Boolean(secret && secret.length >= 32);
 }
