@@ -71,7 +71,7 @@ export default async function AnalysisPage({
         ) : null}
       </div>
 
-      <dl className="mt-6 grid grid-cols-3 divide-x divide-rule border-y border-rule">
+      <dl className="glass-card mt-6 grid grid-cols-3 divide-x divide-rule/70 rounded-2xl px-4">
         <Stat label="Out" value={formatINR(totals.give)} tone="give" />
         <Stat label="In" value={formatINR(totals.get)} tone="get" />
         <Stat
@@ -90,15 +90,15 @@ export default async function AnalysisPage({
 
       {data.length > 0 ? (
         <>
-          <div className="mt-3 border-t border-rule pt-4">
+          <div className="glass-card mt-3 rounded-2xl p-4">
             <CategoryChart data={data} />
           </div>
-          <p className="text-right text-[12px] text-muted tabular-nums">
+          <p className="mt-2.5 text-right text-[12px] text-muted tabular-nums">
             about {formatINR(perDay)} a day
           </p>
         </>
       ) : (
-        <div className="mt-8 rounded-[14px] border border-dashed border-rule px-5 py-10 text-center">
+        <div className="glass-card mt-8 rounded-2xl px-5 py-10 text-center">
           <p className="text-[14px] font-medium">Nothing out this month yet</p>
           <p className="mt-1 text-[13px] text-muted">
             Entries you add will break down here.

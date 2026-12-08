@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Button } from "@/components/ui/button";
 import { authConfigured } from "@/lib/passcode";
 import { login } from "./actions";
 
@@ -22,57 +23,72 @@ export default async function LoginPage({
   const message = error ? messages[error] : undefined;
 
   return (
-    <main className="mx-auto flex min-h-[70vh] w-full max-w-[380px] flex-col justify-center px-4">
-      <p className="text-[13px] text-muted">Khata</p>
-      <h1 className="mt-1.5 text-[26px] font-semibold tracking-[-0.02em]">
-        {configured ? "Enter your passcode" : "Passcode not set up"}
-      </h1>
-
-      {configured ? (
-        <form action={login} className="mt-6 rounded-[14px] border border-rule bg-surface p-5">
-          <label className="block">
-            <span className="sr-only">Passcode</span>
-            <input
-              name="passcode"
-              type="password"
-              inputMode="text"
-              autoComplete="current-password"
-              autoFocus
-              required
-              className="h-12 w-full rounded-[8px] border border-rule bg-surface px-3.5 text-[16px] outline-none focus:border-accent"
-            />
-          </label>
-
-          {message ? (
-            <p role="alert" className="mt-3 text-[13px] text-give">
-              {message}
-            </p>
-          ) : null}
-
-          <button
-            type="submit"
-            className="mt-4 h-12 w-full rounded-[8px] bg-ink text-[14px] font-medium text-paper transition-colors hover:bg-ink/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
-          >
-            Unlock
-          </button>
-        </form>
-      ) : (
-        <div className="mt-6 rounded-[14px] border border-rule bg-surface p-5 text-[13px] leading-relaxed text-muted">
-          <p>
-            This server has no <code className="text-ink">PASSCODE_HASH</code> or{" "}
-            <code className="text-ink">AUTH_SECRET</code>, so the app is open in
-            development.
-          </p>
-          <p className="mt-3">To lock it:</p>
-          <pre className="mt-2 overflow-x-auto rounded-[8px] bg-paper p-3 text-[12px] text-ink">
-            npm run passcode:hash
-          </pre>
-          <p className="mt-2">
-            Paste the printed hash into <code className="text-ink">.env.local</code>{" "}
-            and restart the server.
-          </p>
+    <main className="mx-auto flex min-h-[75dvh] w-full max-w-[380px] flex-col justify-center px-2">
+      <div className="glass-card rounded-[24px] p-6">
+        <div className="flex items-center gap-2.5">
+          <img
+            src="/icon.png"
+            alt=""
+            width={28}
+            height={28}
+            className="size-7 rounded-lg object-cover"
+          />
+          <p className="text-[13px] font-medium text-muted">Khata</p>
         </div>
-      )}
+
+        <h1 className="mt-3 text-[24px] font-semibold tracking-[-0.02em]">
+          {configured ? "Enter your passcode" : "Passcode not set up"}
+        </h1>
+        <p className="mt-1 text-[13px] text-muted">
+          {configured
+            ? "Unlock your personal expense ledger."
+            : "Configure your local environment to enable the lock."}
+        </p>
+
+        {configured ? (
+          <form action={login} className="mt-5">
+            <label className="block">
+              <span className="sr-only">Passcode</span>
+              <input
+                name="passcode"
+                type="password"
+                inputMode="text"
+                autoComplete="current-password"
+                autoFocus
+                required
+                placeholder="Passcode"
+                className="glass-input h-12 w-full rounded-xl px-3.5 text-[16px] outline-none placeholder:text-muted/60 focus:border-accent focus:ring-2 focus:ring-accent/20"
+              />
+            </label>
+
+            {message ? (
+              <p role="alert" className="mt-3 text-[13px] text-give">
+                {message}
+              </p>
+            ) : null}
+
+            <Button type="submit" variant="primary" size="lg" className="mt-4 w-full">
+              Unlock
+            </Button>
+          </form>
+        ) : (
+          <div className="mt-5 text-[13px] leading-relaxed text-muted">
+            <p>
+              This server has no <code className="text-ink">PASSCODE_HASH</code> or{" "}
+              <code className="text-ink">AUTH_SECRET</code>, so the app is open in
+              development.
+            </p>
+            <p className="mt-3">To lock it:</p>
+            <pre className="glass-input mt-2 overflow-x-auto rounded-xl p-3 text-[12px] text-ink">
+              npm run passcode:hash
+            </pre>
+            <p className="mt-2">
+              Paste the printed hash into <code className="text-ink">.env.local</code>{" "}
+              and restart the server.
+            </p>
+          </div>
+        )}
+      </div>
     </main>
   );
 }

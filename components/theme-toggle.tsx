@@ -25,7 +25,7 @@ export function ThemeToggle() {
       type="button"
       onClick={toggle}
       aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
-      className="grid size-9 place-items-center rounded-full border border-rule text-muted transition-colors hover:border-ink/25 hover:text-ink"
+      className="glass-input grid size-9 place-items-center rounded-full text-muted transition-colors hover:text-ink"
     >
       <span aria-hidden className="sr-only">
         theme

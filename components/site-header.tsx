@@ -1,46 +1,62 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DesktopNav } from "./desktop-nav";
 import { ThemeToggle } from "./theme-toggle";
 import { logout } from "@/app/login/actions";
 
 export function SiteHeader() {
-  const [showLock, setShowLock] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onPointerDown(e: PointerEvent) {
+      if (!menuRef.current?.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setMenuOpen(false);
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen]);
 
   return (
-    <header className="flex items-center justify-between gap-4">
+    <header className="glass-pill flex items-center justify-between gap-4 rounded-full px-4 py-2">
       <Link
         href="/"
-        className="text-[15px] font-semibold tracking-[-0.01em] transition-opacity hover:opacity-70"
+        className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] transition-opacity hover:opacity-75"
       >
-        Khata
+        <img
+          src="/icon.png"
+          alt=""
+          width={22}
+          height={22}
+          className="size-[22px] rounded-md object-cover"
+        />
+        <span>Khata</span>
       </Link>
-      <div className="flex items-center gap-4 relative">
+      <div className="relative flex items-center gap-2" ref={menuRef}>
         <DesktopNav />
-        {showLock ? (
-          <form action={logout} className="absolute right-0 top-full mt-2">
-            <button
-              type="submit"
-              className="block px-3 py-2 rounded-[8px] bg-surface border border-rule text-[12.5px] text-muted transition-colors hover:text-ink hover:bg-rule/50"
-            >
-              Lock
-            </button>
-          </form>
-        ) : null}
         <ThemeToggle />
         <button
           type="button"
-          onClick={() => setShowLock(!showLock)}
-          className="grid size-9 place-items-center rounded-full text-muted transition-colors hover:bg-rule/50 hover:text-ink"
-          aria-label={showLock ? "Close menu" : "Open menu"}
-          aria-expanded={showLock}
+          onClick={() => setMenuOpen((o) => !o)}
+          className="glass-input grid size-9 place-items-center rounded-full text-muted transition-colors hover:text-ink"
+          aria-label={menuOpen ? "Close menu" : "Open menu"}
+          aria-expanded={menuOpen}
         >
           <svg
             aria-hidden
-            width="20"
-            height="20"
+            width="16"
+            height="16"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -48,11 +64,39 @@ export function SiteHeader() {
             strokeLinecap="round"
             strokeLinejoin="round"
           >
-            <line x1="3" y1="12" x2="21" y2="12" />
-            <line x1="3" y1="6" x2="21" y2="6" />
-            <line x1="3" y1="18" x2="21" y2="18" />
+            <circle cx="12" cy="12" r="1" />
+            <circle cx="19" cy="12" r="1" />
+            <circle cx="5" cy="12" r="1" />
           </svg>
         </button>
+
+        {menuOpen ? (
+          <div className="glass-pill absolute right-0 top-full z-40 mt-2 min-w-[148px] rounded-2xl p-1.5">
+            <form action={logout}>
+              <button
+                type="submit"
+                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-medium text-ink transition-colors hover:bg-rule/40"
+              >
+                <svg
+                  aria-hidden
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="text-muted"
+                >
+                  <rect x="3" y="11" width="18" height="11" rx="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+                Lock ledger
+              </button>
+            </form>
+          </div>
+        ) : null}
       </div>
     </header>
   );
