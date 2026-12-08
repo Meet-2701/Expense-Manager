@@ -22,14 +22,14 @@ export default async function LoginPage({
   const message = error ? messages[error] : undefined;
 
   return (
-    <main className="mx-auto flex min-h-[70vh] w-full max-w-[380px] flex-col justify-center">
+    <main className="mx-auto flex min-h-[70vh] w-full max-w-[380px] flex-col justify-center px-4">
       <p className="text-[13px] text-muted">Khata</p>
       <h1 className="mt-1.5 text-[26px] font-semibold tracking-[-0.02em]">
         {configured ? "Enter your passcode" : "Passcode not set up"}
       </h1>
 
       {configured ? (
-        <form action={login} className="mt-8">
+        <form action={login} className="mt-6 rounded-[14px] border border-rule bg-surface p-5">
           <label className="block">
             <span className="sr-only">Passcode</span>
             <input
@@ -51,7 +51,7 @@ export default async function LoginPage({
 
           <button
             type="submit"
-            className="mt-6 h-12 w-full rounded-[8px] bg-ink text-[14px] font-medium text-paper transition-opacity hover:opacity-90"
+            className="mt-4 h-12 w-full rounded-[8px] bg-ink text-[14px] font-medium text-paper transition-opacity hover:opacity-90"
           >
             Unlock
           </button>

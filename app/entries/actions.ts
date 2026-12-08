@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireOwner } from "@/lib/auth-guard";
 import {
   insertEntry,
@@ -32,8 +33,11 @@ export async function createEntry(
   const created = await insertEntry(parsed.value);
   if (!created.ok) return { error: created.error };
 
-  revalidateLedger(created.monthKey);
-  return { ok: true, id: created.id, monthKey: created.monthKey };
+  // Redirect to the month page so the user sees their entry immediately
+  revalidatePath(`/month/${created.monthKey}`);
+  revalidatePath("/");
+  revalidatePath("/analysis");
+  redirect(`/month/${created.monthKey}`);
 }
 
 /** Soft delete: the undo window is a UI grace period, the row stays recoverable. */
