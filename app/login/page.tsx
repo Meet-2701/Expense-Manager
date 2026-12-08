@@ -51,7 +51,7 @@ export default async function LoginPage({
 
           <button
             type="submit"
-            className="mt-4 h-12 w-full rounded-[8px] bg-ink text-[14px] font-medium text-paper transition-opacity hover:opacity-90"
+            className="mt-4 h-12 w-full rounded-[8px] bg-ink text-[14px] font-medium text-paper transition-colors hover:bg-ink/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
           >
             Unlock
           </button>

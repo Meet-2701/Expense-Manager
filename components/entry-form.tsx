@@ -7,6 +7,13 @@ type Direction = "give" | "get";
 
 type CategoryOption = { id: string; name: string };
 
+// Button variants following shadcn/ui patterns adapted to our design tokens
+const buttonVariants = {
+  primary: "h-11 w-full rounded-[8px] bg-ink text-[14px] font-medium text-paper transition-colors hover:bg-ink/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 disabled:opacity-35 disabled:pointer-events-none",
+  secondary: "h-10 rounded-[8px] border border-rule bg-surface px-4 text-[13px] font-medium text-ink transition-colors hover:bg-rule/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 disabled:opacity-35 disabled:pointer-events-none",
+  ghost: "h-10 rounded-[8px] px-4 text-[13px] font-medium text-muted transition-colors hover:bg-rule/50 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 disabled:opacity-35 disabled:pointer-events-none",
+};
+
 export function EntryForm({
   categories,
   today,
@@ -66,7 +73,7 @@ export function EntryForm({
             setSaved(false);
             setSavedAmount("");
           }}
-          className="mt-4 h-10 rounded-[8px] border border-rule px-4 text-[13px] font-medium transition-colors hover:border-ink/25"
+          className={buttonVariants.secondary}
         >
           Add another
         </button>
@@ -162,7 +169,7 @@ export function EntryForm({
           rows={2}
           maxLength={500}
           placeholder="What was it for?"
-          className="mt-1.5 w-full resize-none rounded-[8px] border border-rule bg-paper px-3 py-2 text-[14px] leading-relaxed outline-none placeholder:text-muted/60"
+          className="mt-1.5 w-full resize-none rounded-[8px] border border-rule bg-paper px-3 py-2 text-[14px] leading-relaxed outline-none placeholder:text-muted/60 focus:border-accent focus:ring-2 focus:ring-accent/20"
         />
       </label>
 
@@ -173,7 +180,7 @@ export function EntryForm({
           type="date"
           value={date}
           onChange={(event) => setDate(event.target.value)}
-          className="mt-1.5 h-10 w-full rounded-[8px] border border-rule bg-surface px-3 text-[14px] tabular-nums outline-none focus:border-accent"
+          className="mt-1.5 h-10 w-full rounded-[8px] border border-rule bg-surface px-3 text-[14px] tabular-nums outline-none placeholder:text-muted/60 focus:border-accent focus:ring-2 focus:ring-accent/20"
         />
       </label>
 
@@ -186,7 +193,7 @@ export function EntryForm({
       <button
         type="submit"
         disabled={pending || !valid || (wantsCategory && !categoryId)}
-        className="mt-6 h-11 w-full rounded-[8px] bg-ink text-[14px] font-medium text-paper transition-opacity enabled:hover:opacity-90 disabled:opacity-35"
+        className={buttonVariants.primary}
       >
         {pending ? "Saving…" : "Save entry"}
       </button>
