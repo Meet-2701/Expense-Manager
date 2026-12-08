@@ -28,7 +28,7 @@ No file/blob storage: attachments were dropped from v1.
 
 Project `green-cloud-37215922`, org `org-snowy-shape-27552128`, branch `production` (`br-old-wave-bi2n2yad`), region `ap-southeast-1`. Migration `20261208052056_init` applied and `npm run db:seed` loaded 8 categories + 25 entries. `neon.ts` holds the branch policy (non-default branches expire after 7 days).
 
-**Git — done.** `git init`, remote `origin` → `https://github.com/Meet-2701/Expense-Manager.git`, `main` + `dev` created, feature work on `feat/persistence-and-auth`.
+**Git — done locally.** `git init`, remote `origin` → `https://github.com/Meet-2701/Expense-Manager.git`, `main` + `dev` + `feat/persistence-and-auth` all at commit `0eaeae4`. Push is pending GitHub credentials in this environment (no `gh`, no cached HTTPS login) — run `git push -u origin main dev` once signed in.
 
 **Still the user's:** Vercel is not linked (needs their account). Add `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `AUTH_SECRET`, `PASSCODE_HASH` there, and run `npm run passcode:hash` locally to mint the last two — the passcode itself never goes through chat. Then confirm `dev` → preview and `main` → production.
 
