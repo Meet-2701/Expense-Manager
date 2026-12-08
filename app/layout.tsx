@@ -12,6 +12,11 @@ const schibsted = Schibsted_Grotesk({
 export const metadata: Metadata = {
   title: "Khata · expense ledger",
   description: "A quiet ledger of what goes out and what comes in.",
+  icons: {
+    icon: [{ url: "/icon.png", type: "image/png" }],
+    shortcut: "/icon.png",
+    apple: "/icon.png",
+  },
 };
 
 export const viewport: Viewport = {

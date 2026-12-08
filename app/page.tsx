@@ -1,7 +1,8 @@
+import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { MonthRow } from "@/components/month-row";
+import { buttonVariants } from "@/components/ui/button";
 import { months } from "@/lib/ledger";
-import { formatINR, monthLabel } from "@/lib/format";
 import { requireOwner } from "@/lib/auth-guard";
 
 export default async function MonthsPage() {
@@ -19,12 +20,12 @@ export default async function MonthsPage() {
             Add your first line — money out or money in — and this page becomes
             your ledger.
           </p>
-          <a
+          <Link
             href="/add"
-            className="mt-6 inline-flex h-11 items-center rounded-[8px] bg-ink px-5 text-[13px] font-medium text-paper"
+            className={buttonVariants({ variant: "primary", className: "mt-6" })}
           >
             Add an entry
-          </a>
+          </Link>
         </section>
       </>
     );
@@ -36,7 +37,7 @@ export default async function MonthsPage() {
 
       <section className="mt-8">
         <h2 className="text-[13px] font-medium text-muted">All months</h2>
-        <ul className="mt-2 divide-y divide-rule border-t border-rule">
+        <ul className="glass-card mt-3 divide-y divide-rule/70 rounded-2xl px-4">
           {all.map((month) => (
             <MonthRow key={month.key} month={month} />
           ))}
