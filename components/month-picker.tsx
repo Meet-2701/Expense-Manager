@@ -18,7 +18,7 @@ export function MonthPicker({
       <select
         value={value}
         onChange={(event) => router.push(`/analysis?month=${event.target.value}`)}
-        className="appearance-none rounded-full border border-rule bg-surface py-1.5 pl-3.5 pr-8 text-[12.5px] font-medium outline-none"
+        className="glass-input appearance-none rounded-full py-1.5 pl-3.5 pr-8 text-[12.5px] font-medium outline-none"
       >
         {months.map((month) => (
           <option key={month} value={month}>

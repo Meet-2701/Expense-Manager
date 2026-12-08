@@ -110,7 +110,7 @@ export function EntryList({ entries }: { entries: EntryRow[] }) {
       {toast ? (
         <div
           role="status"
-          className="fixed inset-x-0 bottom-24 z-20 mx-auto flex w-fit items-center gap-4 rounded-full border border-rule bg-surface px-4 py-2.5 text-[13px] shadow-sm md:bottom-8"
+          className="glass-pill fixed inset-x-0 bottom-24 z-20 mx-auto flex w-fit items-center gap-4 rounded-full px-4 py-2.5 text-[13px] md:bottom-8"
         >
           <span className="max-w-[24ch] truncate">{toast.label} deleted</span>
           <button
