@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { DesktopNav } from "./desktop-nav";
 import { ThemeToggle } from "./theme-toggle";
 import { logout } from "@/app/login/actions";
 
 export function SiteHeader() {
+  const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -28,6 +30,8 @@ export function SiteHeader() {
     };
   }, [menuOpen]);
 
+  const analysisActive = pathname === "/analysis";
+
   return (
     <header className="glass-pill flex items-center justify-between gap-4 rounded-full px-4 py-2">
       <Link
@@ -45,6 +49,31 @@ export function SiteHeader() {
       </Link>
       <div className="relative flex items-center gap-2" ref={menuRef}>
         <DesktopNav />
+        <Link
+          href="/analysis"
+          aria-label="Analysis"
+          aria-current={analysisActive ? "page" : undefined}
+          className={`grid size-9 place-items-center rounded-full transition-all md:hidden ${
+            analysisActive
+              ? "bg-ink text-paper gloss-btn"
+              : "glass-input text-muted hover:text-ink"
+          }`}
+        >
+          <svg
+            aria-hidden
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M3 3v18h18" />
+            <path d="M7 14v4M12 10v8M17 6v12" />
+          </svg>
+        </Link>
         <ThemeToggle />
         <button
           type="button"
