@@ -1,0 +1,38 @@
+# dependencies
+node_modules/
+.pnp
+.pnp.*
+
+# next
+.next/
+out/
+next-env.d.ts
+
+# production
+build/
+
+# env
+.env
+.env.*
+!.env.example
+
+# logs
+*.log
+
+# os
+.DS_Store
+Thumbs.db
+
+# tool/agent scratch dirs (top-level only)
+/.*/
+!/.scratch/
+!/.github/
+
+# local tool data
+/data/
+
+# prisma generated client
+/lib/generated/
+
+# typescript build info
+*.tsbuildinfo

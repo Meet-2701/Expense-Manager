@@ -1,0 +1,54 @@
+// Expense ledger — one user, ₹ INR, IST.
+// See .scratch/expense-manager/issues/01-entry-lifecycle.md and 02-month-balance.md.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Money out (`give`) or money in (`get`).
+enum Direction {
+  give
+  get
+}
+
+/// A spending category. Stored as rows (not an enum) so a rename never
+/// orphans Entries, and the user can add their own.
+model Category {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  isPreset  Boolean  @default(false) @map("is_preset")
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  entries Entry[]
+
+  @@map("categories")
+}
+
+/// One line in the ledger. `date` is a calendar date in IST, so a month is
+/// a plain range query. Amounts are integer paise — never floats.
+model Entry {
+  id          String    @id @default(cuid())
+  date        DateTime  @db.Date
+  direction   Direction
+  amountPaise Int       @map("amount_paise")
+  categoryId  String?   @map("category_id")
+  note        String?
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@index([date])
+  @@index([deletedAt, date])
+  @@index([direction, date])
+  @@index([categoryId])
+  @@map("entries")
+}
