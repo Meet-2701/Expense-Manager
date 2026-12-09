@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { Button } from "@/components/ui/button";
+import { LoginSubmitButton } from "@/components/login-submit-button";
 import { authConfigured } from "@/lib/passcode";
 import { login } from "./actions";
 
@@ -69,9 +69,7 @@ export default async function LoginPage({
               </p>
             ) : null}
 
-            <Button type="submit" variant="primary" size="lg" className="mt-4 w-full">
-              Unlock
-            </Button>
+            <LoginSubmitButton />
           </form>
         ) : (
           <div className="mt-5 text-[13px] leading-relaxed text-muted">

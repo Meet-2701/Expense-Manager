@@ -1,6 +1,6 @@
 import { SiteHeader } from "@/components/site-header";
 import { EntryForm } from "@/components/entry-form";
-import { categoriesForPicker } from "@/lib/ledger";
+import { cachedCategories } from "@/lib/cached-ledger";
 import { todayIST } from "@/lib/clock";
 import { requireOwner } from "@/lib/auth-guard";
 
@@ -8,7 +8,7 @@ export default async function AddPage() {
   await requireOwner();
 
   const [categories, today] = await Promise.all([
-    categoriesForPicker(),
+    cachedCategories(),
     Promise.resolve(todayIST()),
   ]);
 

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
 import { EntryList } from "@/components/entry-list";
 import { buttonVariants } from "@/components/ui/button";
-import { entriesForMonth, totalsFor } from "@/lib/ledger";
+import { cachedEntriesForMonth, cachedTotalsFor } from "@/lib/cached-ledger";
 import { formatINR, formatSignedINR, monthLabel } from "@/lib/format";
 import { isValidMonthKey } from "@/lib/clock";
 import { requireOwner } from "@/lib/auth-guard";
@@ -19,8 +19,8 @@ export default async function MonthPage({
   if (!isValidMonthKey(key)) notFound();
 
   const [totals, entries] = await Promise.all([
-    totalsFor(key),
-    entriesForMonth(key),
+    cachedTotalsFor(key),
+    cachedEntriesForMonth(key),
   ]);
 
   return (
@@ -36,6 +36,7 @@ export default async function MonthPage({
         </div>
         <Link
           href="/add"
+          prefetch={true}
           className={buttonVariants({ variant: "primary", size: "sm" })}
         >
           Add entry

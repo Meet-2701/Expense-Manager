@@ -1,7 +1,11 @@
 import { SiteHeader } from "@/components/site-header";
 import { MonthPicker } from "@/components/month-picker";
 import { CategoryChart } from "@/components/category-chart";
-import { categoryTotals, months, totalsFor } from "@/lib/ledger";
+import {
+  cachedCategoryTotals,
+  cachedMonths,
+  cachedTotalsFor,
+} from "@/lib/cached-ledger";
 import { formatINR, formatSignedINR } from "@/lib/format";
 import { currentMonthKey } from "@/lib/clock";
 import { requireOwner } from "@/lib/auth-guard";
@@ -37,7 +41,7 @@ export default async function AnalysisPage({
   await requireOwner();
 
   const { month } = await searchParams;
-  const all = await months();
+  const all = await cachedMonths();
 
   const fallback = all.some((item) => item.key === currentMonthKey())
     ? currentMonthKey()
@@ -49,8 +53,8 @@ export default async function AnalysisPage({
       : fallback ?? currentMonthKey();
 
   const [totals, data] = await Promise.all([
-    totalsFor(selected),
-    categoryTotals(selected),
+    cachedTotalsFor(selected),
+    cachedCategoryTotals(selected),
   ]);
   const biggest = data[0];
 
