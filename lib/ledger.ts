@@ -77,27 +77,21 @@ export async function totalsFor(monthKey: string): Promise<Omit<MonthSummary, "k
 export async function categoryTotals(monthKey: string): Promise<CategoryTotal[]> {
   const { start, end } = monthRange(monthKey);
 
-  const grouped = await db.entry.groupBy({
-    by: ["categoryId"],
-    where: {
-      deletedAt: null,
-      direction: "give",
-      date: { gte: start, lt: end },
-    },
-    _sum: { amountPaise: true },
-    _count: { _all: true },
-  });
-
-  const ids = grouped
-    .map((row) => row.categoryId)
-    .filter((id): id is string => id !== null);
-
-  const categories = ids.length
-    ? await db.category.findMany({
-        where: { id: { in: ids } },
-        select: { id: true, name: true },
-      })
-    : [];
+  const [grouped, categories] = await Promise.all([
+    db.entry.groupBy({
+      by: ["categoryId"],
+      where: {
+        deletedAt: null,
+        direction: "give",
+        date: { gte: start, lt: end },
+      },
+      _sum: { amountPaise: true },
+      _count: { _all: true },
+    }),
+    db.category.findMany({
+      select: { id: true, name: true },
+    }),
+  ]);
 
   const names = new Map(categories.map((category) => [category.id, category.name]));
 
