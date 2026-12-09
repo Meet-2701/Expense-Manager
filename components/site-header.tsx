@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -38,11 +39,12 @@ export function SiteHeader() {
         href="/"
         className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] transition-opacity hover:opacity-75"
       >
-        <img
+        <Image
           src="/icon.png"
           alt=""
           width={22}
           height={22}
+          priority
           className="size-[22px] rounded-md object-cover"
         />
         <span>Khata</span>
