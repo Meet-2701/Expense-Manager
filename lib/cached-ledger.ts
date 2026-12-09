@@ -21,7 +21,7 @@ export const cachedCategories = unstable_cache(
   categoriesForPicker,
   ["ledger-categories"],
   {
-    tags: ["ledger", "categories"],
+    tags: ["ledger"],
     revalidate: 3600,
   },
 );

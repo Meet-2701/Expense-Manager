@@ -1,13 +1,13 @@
-"use client";
+﻿"use client";
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { DesktopNav } from "./desktop-nav";
 import { ThemeToggle } from "./theme-toggle";
 import { logout } from "@/app/login/actions";
+import { usePendingPathname } from "./use-pending-pathname";
 
 function LockMenuButton() {
   const { pending } = useFormStatus();
@@ -38,21 +38,14 @@ function LockMenuButton() {
 }
 
 export function SiteHeader() {
-  const pathname = usePathname();
-  const [pendingHref, setPendingHref] = useState<string | null>(null);
+  const { current, navigate } = usePendingPathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setPendingHref(null);
-  }, [pathname]);
-
-  useEffect(() => {
     if (!menuOpen) return;
     function onPointerDown(e: PointerEvent) {
-      if (!menuRef.current?.contains(e.target as Node)) {
-        setMenuOpen(false);
-      }
+      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
     }
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") setMenuOpen(false);
@@ -65,7 +58,6 @@ export function SiteHeader() {
     };
   }, [menuOpen]);
 
-  const current = pendingHref ?? pathname;
   const analysisActive = current === "/analysis";
 
   return (
@@ -73,7 +65,7 @@ export function SiteHeader() {
       <Link
         href="/"
         prefetch={true}
-        onClick={() => setPendingHref("/")}
+        onClick={() => navigate("/")}
         className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] transition-opacity hover:opacity-75 active:scale-[0.98]"
       >
         <Image
@@ -91,13 +83,11 @@ export function SiteHeader() {
         <Link
           href="/analysis"
           prefetch={true}
-          onClick={() => setPendingHref("/analysis")}
+          onClick={() => navigate("/analysis")}
           aria-label="Analysis"
           aria-current={analysisActive ? "page" : undefined}
           className={`grid size-9 place-items-center rounded-full transition-all duration-100 active:scale-[0.93] md:hidden ${
-            analysisActive
-              ? "bg-ink text-paper gloss-btn"
-              : "glass-input text-muted hover:text-ink"
+            analysisActive ? "bg-ink text-paper gloss-btn" : "glass-input text-muted hover:text-ink"
           }`}
         >
           <svg

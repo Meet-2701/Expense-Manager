@@ -14,6 +14,7 @@ export function EntryList({ entries }: { entries: EntryRow[] }) {
     null,
   );
   const [seconds, setSeconds] = useState(UNDO_SECONDS);
+  const [isPending, setIsPending] = useState(false);
   const [, startTransition] = useTransition();
 
   const [optimisticEntries, applyOptimistic] = useOptimistic<
@@ -52,24 +53,34 @@ export function EntryList({ entries }: { entries: EntryRow[] }) {
   }, [toast]);
 
   function confirmDelete() {
-    if (!confirmTarget) return;
+    if (!confirmTarget || isPending) return;
     const entry = confirmTarget;
     const label = entry.note || entry.categoryName || "Entry";
     setConfirmTarget(null);
     setToast({ entry, label });
+    setIsPending(true);
     startTransition(async () => {
-      applyOptimistic({ type: "remove", id: entry.id });
-      await softDeleteEntry(entry.id);
+      try {
+        applyOptimistic({ type: "remove", id: entry.id });
+        await softDeleteEntry(entry.id);
+      } finally {
+        setIsPending(false);
+      }
     });
   }
 
   function undo() {
-    if (!toast) return;
+    if (!toast || isPending) return;
     const restored = toast.entry;
     setToast(null);
+    setIsPending(true);
     startTransition(async () => {
-      applyOptimistic({ type: "restore", entry: restored });
-      await restoreEntry(restored.id);
+      try {
+        applyOptimistic({ type: "restore", entry: restored });
+        await restoreEntry(restored.id);
+      } finally {
+        setIsPending(false);
+      }
     });
   }
 
@@ -195,9 +206,10 @@ export function EntryList({ entries }: { entries: EntryRow[] }) {
               <button
                 type="button"
                 onClick={confirmDelete}
-                className="inline-flex h-10 w-full cursor-pointer items-center justify-center rounded-xl bg-give px-4 text-[13px] font-medium text-paper gloss-btn transition-all hover:opacity-92 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-give focus-visible:ring-offset-2"
+                disabled={isPending}
+                className="inline-flex h-10 w-full cursor-pointer items-center justify-center rounded-xl bg-give px-4 text-[13px] font-medium text-paper gloss-btn transition-all hover:opacity-92 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-give focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Delete
+                {isPending ? "Deleting…" : "Delete"}
               </button>
             </div>
           </div>

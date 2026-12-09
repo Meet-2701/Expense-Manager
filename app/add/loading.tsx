@@ -1,4 +1,5 @@
 import { SiteHeader } from "@/components/site-header";
+import { Skeleton, SkeletonCard } from "@/components/skeleton";
 
 export default function AddLoading() {
   return (
@@ -11,22 +12,22 @@ export default function AddLoading() {
         </p>
       </div>
 
-      <div
+      <SkeletonCard
         aria-busy="true"
         aria-label="Loading form"
-        className="glass-card mt-3 space-y-4 rounded-[20px] p-4"
+        className="mt-3 space-y-4 rounded-[20px]"
       >
-        <div className="h-11 w-full animate-pulse rounded-full bg-rule/50" />
-        <div className="h-14 w-full animate-pulse rounded-xl bg-rule/40" />
+        <Skeleton className="h-11 w-full rounded-full" />
+        <Skeleton className="h-14 w-full rounded-xl" />
         <div className="flex flex-wrap gap-1.5 pt-1">
           {[0, 1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="h-8 w-16 animate-pulse rounded-full bg-rule/50" />
+            <Skeleton key={i} className="h-8 w-16 rounded-full" />
           ))}
         </div>
-        <div className="h-10 w-full animate-pulse rounded-xl bg-rule/40" />
-        <div className="h-10 w-full animate-pulse rounded-xl bg-rule/40" />
-        <div className="h-11 w-full animate-pulse rounded-xl bg-rule/60" />
-      </div>
+        <Skeleton className="h-10 w-full rounded-xl" />
+        <Skeleton className="h-10 w-full rounded-xl" />
+        <Skeleton className="h-11 w-full rounded-xl" />
+      </SkeletonCard>
     </>
   );
 }
