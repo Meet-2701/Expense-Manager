@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 
 const items = [
   {
@@ -47,8 +48,15 @@ const items = [
 
 export function TabBar() {
   const pathname = usePathname();
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPendingHref(null);
+  }, [pathname]);
 
   if (pathname === "/login") return null;
+
+  const current = pendingHref ?? pathname;
 
   return (
     <nav
@@ -59,14 +67,16 @@ export function TabBar() {
         {items.map((item) => {
           const active =
             item.href === "/"
-              ? pathname === "/" || pathname.startsWith("/month/")
-              : pathname === item.href;
+              ? current === "/" || current.startsWith("/month/")
+              : current === item.href;
           return (
             <li key={item.href}>
               <Link
                 href={item.href}
+                prefetch={true}
+                onClick={() => setPendingHref(item.href)}
                 aria-current={active ? "page" : undefined}
-                className={`flex h-11 min-w-[70px] flex-col items-center justify-center gap-0.5 rounded-full px-3 text-[11px] font-medium transition-all active:scale-[0.97] ${
+                className={`flex h-11 min-w-[70px] flex-col items-center justify-center gap-0.5 rounded-full px-3 text-[11px] font-medium transition-all duration-100 active:scale-[0.95] ${
                   active
                     ? "bg-ink text-paper gloss-btn"
                     : "text-muted hover:text-ink"

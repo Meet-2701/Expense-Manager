@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useState, useTransition } from "react";
 import { restoreEntry, softDeleteEntry } from "@/app/entries/actions";
 import { Button } from "@/components/ui/button";
 import { dayLabel, formatSignedINR } from "@/lib/format";
@@ -9,11 +9,23 @@ import type { EntryRow } from "@/lib/ledger";
 const UNDO_SECONDS = 10;
 
 export function EntryList({ entries }: { entries: EntryRow[] }) {
-  const [pendingId, setPendingId] = useState<string | null>(null);
   const [confirmTarget, setConfirmTarget] = useState<EntryRow | null>(null);
-  const [toast, setToast] = useState<{ id: string; label: string } | null>(null);
+  const [toast, setToast] = useState<{ entry: EntryRow; label: string } | null>(
+    null,
+  );
   const [seconds, setSeconds] = useState(UNDO_SECONDS);
   const [, startTransition] = useTransition();
+
+  const [optimisticEntries, applyOptimistic] = useOptimistic<
+    EntryRow[],
+    { type: "remove"; id: string } | { type: "restore"; entry: EntryRow }
+  >(entries, (current, action) => {
+    if (action.type === "remove") {
+      return current.filter((item) => item.id !== action.id);
+    }
+    if (current.some((item) => item.id === action.entry.id)) return current;
+    return [action.entry, ...current].sort((a, b) => b.date.localeCompare(a.date));
+  });
 
   useEffect(() => {
     if (!confirmTarget) return;
@@ -42,88 +54,96 @@ export function EntryList({ entries }: { entries: EntryRow[] }) {
   function confirmDelete() {
     if (!confirmTarget) return;
     const entry = confirmTarget;
-    setConfirmTarget(null);
-    setPendingId(entry.id);
     const label = entry.note || entry.categoryName || "Entry";
+    setConfirmTarget(null);
+    setToast({ entry, label });
     startTransition(async () => {
+      applyOptimistic({ type: "remove", id: entry.id });
       await softDeleteEntry(entry.id);
-      setPendingId(null);
-      setToast({ id: entry.id, label });
     });
   }
 
   function undo() {
     if (!toast) return;
-    const id = toast.id;
+    const restored = toast.entry;
     setToast(null);
     startTransition(async () => {
-      await restoreEntry(id);
+      applyOptimistic({ type: "restore", entry: restored });
+      await restoreEntry(restored.id);
     });
   }
 
   return (
     <section className="mt-8">
       <h2 className="text-[13px] font-medium text-muted">
-        {entries.length} {entries.length === 1 ? "entry" : "entries"}
+        {optimisticEntries.length}{" "}
+        {optimisticEntries.length === 1 ? "entry" : "entries"}
       </h2>
 
-      <ul className="glass-card mt-3 divide-y divide-rule/70 rounded-2xl px-4">
-        {entries.map((entry) => {
-          const signed = entry.direction === "give" ? -entry.amountPaise : entry.amountPaise;
-          const meta = [dayLabel(entry.date), entry.categoryName]
-            .filter(Boolean)
-            .join(" · ");
+      {optimisticEntries.length > 0 ? (
+        <ul className="glass-card mt-3 divide-y divide-rule/70 rounded-2xl px-4">
+          {optimisticEntries.map((entry) => {
+            const signed =
+              entry.direction === "give" ? -entry.amountPaise : entry.amountPaise;
+            const meta = [dayLabel(entry.date), entry.categoryName]
+              .filter(Boolean)
+              .join(" · ");
 
-          return (
-            <li
-              key={entry.id}
-              className={`flex items-center justify-between gap-4 py-3.5 ${
-                pendingId === entry.id ? "opacity-40" : ""
-              }`}
-            >
-              <div className="min-w-0">
-                <p className="truncate text-[14px] font-medium">
-                  {entry.note || entry.categoryName || "Entry"}
-                </p>
-                <p className="mt-1 text-[12px] text-muted tabular-nums">{meta}</p>
-              </div>
-              <div className="flex shrink-0 items-center gap-2.5">
-                <span
-                  className={`text-[15px] font-semibold tabular-nums ${
-                    entry.direction === "give" ? "text-give" : "text-get"
-                  }`}
-                >
-                  {formatSignedINR(signed)}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setConfirmTarget(entry)}
-                  disabled={pendingId === entry.id}
-                  aria-label={`Delete ${entry.note || entry.categoryName || "entry"}`}
-                  className="grid size-8 place-items-center rounded-full text-muted transition-colors hover:bg-give-wash hover:text-give disabled:opacity-40 cursor-pointer"
-                >
-                  <svg
-                    aria-hidden
-                    width="15"
-                    height="15"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.9"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
+            return (
+              <li
+                key={entry.id}
+                className="flex items-center justify-between gap-4 py-3.5"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-[14px] font-medium">
+                    {entry.note || entry.categoryName || "Entry"}
+                  </p>
+                  <p className="mt-1 text-[12px] text-muted tabular-nums">{meta}</p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2.5">
+                  <span
+                    className={`text-[15px] font-semibold tabular-nums ${
+                      entry.direction === "give" ? "text-give" : "text-get"
+                    }`}
                   >
-                    <path d="M3 6h18" />
-                    <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
-                    <path d="M10 11v6M14 11v6" />
-                  </svg>
-                </button>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+                    {formatSignedINR(signed)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmTarget(entry)}
+                    aria-label={`Delete ${entry.note || entry.categoryName || "entry"}`}
+                    className="grid size-8 cursor-pointer place-items-center rounded-full text-muted transition-all hover:bg-give-wash hover:text-give active:scale-[0.92]"
+                  >
+                    <svg
+                      aria-hidden
+                      width="15"
+                      height="15"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.9"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M3 6h18" />
+                      <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+                      <path d="M10 11v6M14 11v6" />
+                    </svg>
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <div className="glass-card mt-3 rounded-2xl px-5 py-10 text-center">
+          <p className="text-[14px] font-medium">This month is empty</p>
+          <p className="mt-1 text-[13px] text-muted">
+            Add an entry and it lands here.
+          </p>
+        </div>
+      )}
 
       {confirmTarget ? (
         <div
@@ -175,7 +195,7 @@ export function EntryList({ entries }: { entries: EntryRow[] }) {
               <button
                 type="button"
                 onClick={confirmDelete}
-                className="inline-flex h-10 w-full cursor-pointer items-center justify-center rounded-xl bg-give px-4 text-[13px] font-medium text-paper gloss-btn transition-all hover:opacity-92 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-give focus-visible:ring-offset-2"
+                className="inline-flex h-10 w-full cursor-pointer items-center justify-center rounded-xl bg-give px-4 text-[13px] font-medium text-paper gloss-btn transition-all hover:opacity-92 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-give focus-visible:ring-offset-2"
               >
                 Delete
               </button>
@@ -193,7 +213,7 @@ export function EntryList({ entries }: { entries: EntryRow[] }) {
           <button
             type="button"
             onClick={undo}
-            className="font-medium text-accent underline-offset-4 hover:underline"
+            className="cursor-pointer font-medium text-accent underline-offset-4 hover:underline"
           >
             Undo
           </button>
