@@ -37,5 +37,11 @@
     "tailwindcss": "4.3.5",
     "tsx": "4.20.6",
     "typescript": "^5.9.0"
-  }
+  },
+  "browserslist": [
+    "chrome >= 111",
+    "edge >= 111",
+    "firefox >= 111",
+    "safari >= 16.4"
+  ]
 }

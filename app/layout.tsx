@@ -38,9 +38,9 @@ export default function RootLayout({
     <html lang="en" className={schibsted.variable} suppressHydrationWarning>
       <body>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-        <div className="mx-auto w-full max-w-[620px] px-5 pb-28 pt-6 md:pb-16">
+        <main className="mx-auto w-full max-w-[620px] px-5 pb-28 pt-6 md:pb-16">
           {children}
-        </div>
+        </main>
         <TabBar />
       </body>
     </html>

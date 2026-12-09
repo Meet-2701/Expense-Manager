@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { authConfigured } from "@/lib/passcode";
 import { login } from "./actions";
@@ -23,14 +24,15 @@ export default async function LoginPage({
   const message = error ? messages[error] : undefined;
 
   return (
-    <main className="mx-auto flex min-h-[75dvh] w-full max-w-[380px] flex-col justify-center px-2">
+    <div className="mx-auto flex min-h-[75dvh] w-full max-w-[380px] flex-col justify-center px-2">
       <div className="glass-card rounded-[24px] p-6">
         <div className="flex items-center gap-2.5">
-          <img
+          <Image
             src="/icon.png"
             alt=""
             width={28}
             height={28}
+            priority
             className="size-7 rounded-lg object-cover"
           />
           <p className="text-[13px] font-medium text-muted">Khata</p>
@@ -89,6 +91,6 @@ export default async function LoginPage({
           </div>
         )}
       </div>
-    </main>
+    </div>
   );
 }

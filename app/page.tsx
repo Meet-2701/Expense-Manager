@@ -1,14 +1,20 @@
 import Link from "next/link";
+import { unstable_cache } from "next/cache";
 import { SiteHeader } from "@/components/site-header";
 import { MonthRow } from "@/components/month-row";
 import { buttonVariants } from "@/components/ui/button";
 import { months } from "@/lib/ledger";
 import { requireOwner } from "@/lib/auth-guard";
 
+const getCachedMonths = unstable_cache(months, ["ledger-months"], {
+  tags: ["ledger"],
+  revalidate: 60,
+});
+
 export default async function MonthsPage() {
   await requireOwner();
 
-  const all = await months();
+  const all = await getCachedMonths();
 
   if (all.length === 0) {
     return (
