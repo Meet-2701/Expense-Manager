@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireOwner } from "@/lib/auth-guard";
 import {
@@ -16,6 +16,7 @@ export type EntryFormState =
   | null;
 
 function revalidateLedger(monthKey: string) {
+  updateTag("ledger");
   revalidatePath("/");
   revalidatePath("/analysis");
   revalidatePath(`/month/${monthKey}`);
@@ -34,9 +35,7 @@ export async function createEntry(
   if (!created.ok) return { error: created.error };
 
   // Redirect to the month page so the user sees their entry immediately
-  revalidatePath(`/month/${created.monthKey}`);
-  revalidatePath("/");
-  revalidatePath("/analysis");
+  revalidateLedger(created.monthKey);
   redirect(`/month/${created.monthKey}`);
 }
 
