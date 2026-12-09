@@ -1,8 +1,7 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { usePendingPathname } from "./use-pending-pathname";
 
 const items = [
   { href: "/", label: "Months" },
@@ -11,14 +10,7 @@ const items = [
 ];
 
 export function DesktopNav() {
-  const pathname = usePathname();
-  const [pendingHref, setPendingHref] = useState<string | null>(null);
-
-  useEffect(() => {
-    setPendingHref(null);
-  }, [pathname]);
-
-  const current = pendingHref ?? pathname;
+  const { current, navigate } = usePendingPathname();
 
   return (
     <nav aria-label="Primary" className="hidden items-center gap-4 md:flex">
@@ -32,7 +24,7 @@ export function DesktopNav() {
             key={item.href}
             href={item.href}
             prefetch={true}
-            onClick={() => setPendingHref(item.href)}
+            onClick={() => navigate(item.href)}
             aria-current={active ? "page" : undefined}
             className={`text-[13px] transition-colors ${
               active
