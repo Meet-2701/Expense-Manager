@@ -1,7 +1,6 @@
-import Link from "next/link";
-import { SiteHeader } from "@/components/site-header";
+﻿import { SiteHeader } from "@/components/site-header";
 import { MonthRow } from "@/components/month-row";
-import { buttonVariants } from "@/components/ui/button";
+import { AddEntryLink } from "@/components/add-entry-link";
 import { cachedMonths } from "@/lib/cached-ledger";
 import { requireOwner } from "@/lib/auth-guard";
 
@@ -20,13 +19,7 @@ export default async function MonthsPage() {
             Add your first line — money out or money in — and this page becomes
             your ledger.
           </p>
-          <Link
-            href="/add"
-            prefetch={true}
-            className={buttonVariants({ variant: "primary", className: "mt-6" })}
-          >
-            Add an entry
-          </Link>
+          <AddEntryLink className="mt-6" size="default" />
         </section>
       </>
     );

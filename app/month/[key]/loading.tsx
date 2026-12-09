@@ -1,4 +1,5 @@
 import { SiteHeader } from "@/components/site-header";
+import { Skeleton, SkeletonCard, SkeletonRow } from "@/components/skeleton";
 
 export default function MonthDetailLoading() {
   return (
@@ -7,37 +8,31 @@ export default function MonthDetailLoading() {
       <div className="mt-8 flex items-center justify-between gap-4">
         <div>
           <p className="text-[13px] text-muted">Month</p>
-          <div className="mt-2 h-7 w-40 animate-pulse rounded-lg bg-rule/70" />
+          <Skeleton className="mt-2 h-7 w-40 rounded-lg" />
         </div>
-        <div className="h-9 w-24 animate-pulse rounded-xl bg-rule/60" />
+        <Skeleton className="h-9 w-24 rounded-xl" />
       </div>
 
-      <div
+      <SkeletonCard
         aria-busy="true"
         aria-label="Loading month entries"
-        className="glass-card mt-6 grid grid-cols-3 divide-x divide-rule/70 rounded-2xl px-4"
+        className="mt-6 grid grid-cols-3 divide-x divide-rule/70"
       >
         {[0, 1, 2].map((i) => (
-          <div key={i} className="px-4 py-4 first:pl-0 last:pr-0">
-            <div className="h-3 w-8 animate-pulse rounded bg-rule/50" />
-            <div className="mt-2 h-4 w-16 animate-pulse rounded bg-rule/70" />
+          <div key={i} className="px-4 py-4 first:pl-0 last:pr-0 space-y-2">
+            <Skeleton className="h-3 w-8 rounded" />
+            <Skeleton className="h-4 w-16 rounded" />
           </div>
         ))}
-      </div>
+      </SkeletonCard>
 
       <section className="mt-8">
-        <div className="h-3.5 w-20 animate-pulse rounded bg-rule/50" />
-        <div className="glass-card mt-3 divide-y divide-rule/70 rounded-2xl px-4">
+        <Skeleton className="h-3.5 w-20 rounded" />
+        <SkeletonCard className="mt-3 divide-y divide-rule/70">
           {[0, 1, 2, 3, 4].map((i) => (
-            <div key={i} className="flex items-center justify-between gap-4 py-3.5">
-              <div className="space-y-2">
-                <div className="h-4 w-36 animate-pulse rounded bg-rule/70" />
-                <div className="h-3 w-24 animate-pulse rounded bg-rule/50" />
-              </div>
-              <div className="h-4 w-16 animate-pulse rounded bg-rule/70" />
-            </div>
+            <SkeletonRow key={i} leftWidth="w-36" rightWidth="w-16" />
           ))}
-        </div>
+        </SkeletonCard>
       </section>
     </>
   );

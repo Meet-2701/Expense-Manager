@@ -1,8 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
 import { EntryList } from "@/components/entry-list";
-import { buttonVariants } from "@/components/ui/button";
+import { AddEntryLink } from "@/components/add-entry-link";
 import { cachedEntriesForMonth, cachedTotalsFor } from "@/lib/cached-ledger";
 import { formatINR, formatSignedINR, monthLabel } from "@/lib/format";
 import { isValidMonthKey } from "@/lib/clock";
@@ -34,13 +33,7 @@ export default async function MonthPage({
             {monthLabel(key)}
           </h1>
         </div>
-        <Link
-          href="/add"
-          prefetch={true}
-          className={buttonVariants({ variant: "primary", size: "sm" })}
-        >
-          Add entry
-        </Link>
+        <AddEntryLink />
       </div>
 
       <dl className="glass-card mt-6 grid grid-cols-3 divide-x divide-rule/70 rounded-2xl px-4">
@@ -59,8 +52,7 @@ export default async function MonthPage({
         <div className="py-4 pl-4 text-right">
           <dt className="text-[12px] text-muted">Net</dt>
           <dd
-            className={`mt-1 text-[15px] font-semibold tabular-nums ${totals.net >= 0 ? "text-get" : "text-give"
-              }`}
+            className={`mt-1 text-[15px] font-semibold tabular-nums ${totals.net >= 0 ? "text-get" : "text-give"}`}
           >
             {formatSignedINR(totals.net)}
           </dd>

@@ -1,8 +1,7 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { usePendingPathname } from "./use-pending-pathname";
 
 const items = [
   {
@@ -47,22 +46,12 @@ const items = [
 ];
 
 export function TabBar() {
-  const pathname = usePathname();
-  const [pendingHref, setPendingHref] = useState<string | null>(null);
+  const { current, navigate } = usePendingPathname();
 
-  useEffect(() => {
-    setPendingHref(null);
-  }, [pathname]);
-
-  if (pathname === "/login") return null;
-
-  const current = pendingHref ?? pathname;
+  if (current === "/login") return null;
 
   return (
-    <nav
-      aria-label="Primary"
-      className="fixed bottom-4 left-4 z-30 md:hidden"
-    >
+    <nav aria-label="Primary" className="fixed bottom-4 left-4 z-30 md:hidden">
       <ul className="glass-pill grid grid-cols-2 gap-1 rounded-full p-1.5">
         {items.map((item) => {
           const active =
@@ -74,12 +63,10 @@ export function TabBar() {
               <Link
                 href={item.href}
                 prefetch={true}
-                onClick={() => setPendingHref(item.href)}
+                onClick={() => navigate(item.href)}
                 aria-current={active ? "page" : undefined}
                 className={`flex h-11 min-w-[70px] flex-col items-center justify-center gap-0.5 rounded-full px-3 text-[11px] font-medium transition-all duration-100 active:scale-[0.95] ${
-                  active
-                    ? "bg-ink text-paper gloss-btn"
-                    : "text-muted hover:text-ink"
+                  active ? "bg-ink text-paper gloss-btn" : "text-muted hover:text-ink"
                 }`}
               >
                 {item.icon}
