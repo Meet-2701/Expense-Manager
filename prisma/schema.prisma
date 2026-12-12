@@ -31,6 +31,20 @@ model Category {
   @@map("categories")
 }
 
+/// A custom expense group (e.g. a trip) managed separately from monthly ledgers.
+model Group {
+  id        String    @id @default(cuid())
+  name      String
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  entries Entry[]
+
+  @@index([deletedAt, createdAt])
+  @@map("groups")
+}
+
 /// One line in the ledger. `date` is a calendar date in IST, so a month is
 /// a plain range query. Amounts are integer paise — never floats.
 model Entry {
@@ -39,16 +53,20 @@ model Entry {
   direction   Direction
   amountPaise Int       @map("amount_paise")
   categoryId  String?   @map("category_id")
+  groupId     String?   @map("group_id")
   note        String?
   deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  group    Group?    @relation(fields: [groupId], references: [id], onDelete: SetNull)
 
   @@index([date])
   @@index([deletedAt, date])
+  @@index([deletedAt, groupId])
   @@index([direction, date])
   @@index([categoryId])
+  @@index([groupId])
   @@map("entries")
 }

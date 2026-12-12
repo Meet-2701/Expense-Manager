@@ -17,7 +17,9 @@ export function DesktopNav() {
       {items.map((item) => {
         const active =
           item.href === "/"
-            ? current === "/" || current.startsWith("/month/")
+            ? current === "/" ||
+              current.startsWith("/month/") ||
+              current.startsWith("/group/")
             : current === item.href;
         return (
           <Link

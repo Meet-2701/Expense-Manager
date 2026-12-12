@@ -1,33 +1,61 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { createEntry, type EntryFormState } from "@/app/entries/actions";
+import {
+  createEntry,
+  updateEntry,
+  type EntryFormState,
+} from "@/app/entries/actions";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
+import type { EntryRow } from "@/lib/ledger";
 
 type Direction = "give" | "get";
 
-type CategoryOption = { id: string; name: string };
+type Option = { id: string; name: string };
+
+function formatPaiseForInput(paise: number): string {
+  if (paise % 100 === 0) return String(paise / 100);
+  return (paise / 100).toFixed(2).replace(/0$/, "");
+}
 
 export function EntryForm({
   categories,
+  groups,
   today,
+  initialEntry = null,
+  defaultGroupId = null,
 }: {
-  categories: CategoryOption[];
+  categories: Option[];
+  groups: Option[];
   today: string;
+  initialEntry?: EntryRow | null;
+  defaultGroupId?: string | null;
 }) {
+  const isEditing = initialEntry !== null;
+  const action = initialEntry
+    ? updateEntry.bind(null, initialEntry.id)
+    : createEntry;
+
   const [state, formAction, pending] = useActionState<EntryFormState, FormData>(
-    createEntry,
+    action,
     null,
   );
 
-  const [direction, setDirection] = useState<Direction>("give");
-  const [amount, setAmount] = useState("");
-  const [categoryId, setCategoryId] = useState<string | null>(
-    categories[0]?.id ?? null,
+  const [direction, setDirection] = useState<Direction>(
+    initialEntry?.direction ?? "give",
   );
-  const [note, setNote] = useState("");
-  const [date, setDate] = useState(today);
+  const [amount, setAmount] = useState(
+    initialEntry ? formatPaiseForInput(initialEntry.amountPaise) : "",
+  );
+  const [categoryId, setCategoryId] = useState<string | null>(
+    initialEntry ? initialEntry.categoryId : (categories[0]?.id ?? null),
+  );
+  const [note, setNote] = useState(initialEntry?.note ?? "");
+  const [date, setDate] = useState(initialEntry?.date ?? today);
+  const [groupId, setGroupId] = useState<string | null>(
+    initialEntry ? initialEntry.groupId : defaultGroupId,
+  );
 
   // Keyboard shortcut: Enter on amount field moves to next field
   const handleAmountKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -48,6 +76,7 @@ export function EntryForm({
     <form action={formAction}>
       <input type="hidden" name="direction" value={direction} />
       <input type="hidden" name="categoryId" value={categoryId ?? ""} />
+      <input type="hidden" name="groupId" value={groupId ?? ""} />
 
       <div
         role="group"
@@ -143,6 +172,44 @@ export function EntryForm({
         <DatePicker name="date" value={date} onChange={setDate} today={today} />
       </div>
 
+      {groups.length > 0 ? (
+        <fieldset className="mt-3.5">
+          <legend className="text-[12px] text-muted">Ledger</legend>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              aria-pressed={groupId === null}
+              onClick={() => setGroupId(null)}
+              className={`h-8 rounded-full px-3 text-[12.5px] font-medium transition-all ${
+                groupId === null
+                  ? "bg-ink text-paper gloss-btn"
+                  : "glass-input text-muted hover:text-ink"
+              }`}
+            >
+              Monthly
+            </button>
+            {groups.map((group) => {
+              const selected = groupId === group.id;
+              return (
+                <button
+                  key={group.id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setGroupId(group.id)}
+                  className={`h-8 rounded-full px-3 text-[12.5px] font-medium transition-all ${
+                    selected
+                      ? "bg-ink text-paper gloss-btn"
+                      : "glass-input text-muted hover:text-ink"
+                  }`}
+                >
+                  {group.name}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+      ) : null}
+
       {state && "error" in state && state.error ? (
         <p role="alert" className="mt-3 text-[13px] text-give">
           {state.error}
@@ -155,7 +222,7 @@ export function EntryForm({
         disabled={pending || !valid || (wantsCategory && !categoryId)}
         className="mt-4 w-full"
       >
-        {pending ? "Saving…" : "Save entry"}
+        {pending ? "Saving…" : isEditing ? "Save changes" : "Save entry"}
       </Button>
     </form>
   );
