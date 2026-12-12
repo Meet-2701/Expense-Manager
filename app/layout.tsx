@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Schibsted_Grotesk } from "next/font/google";
 import "./globals.css";
 import { TabBar } from "@/components/tab-bar";
+import { APP_ICON, APP_NAME, APP_TITLE } from "@/lib/app-env";
 
 const schibsted = Schibsted_Grotesk({
   subsets: ["latin"],
@@ -10,12 +11,16 @@ const schibsted = Schibsted_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: "Khata · expense ledger",
+  title: APP_TITLE,
   description: "A quiet ledger of what goes out and what comes in.",
+  appleWebApp: {
+    capable: true,
+    title: APP_NAME,
+  },
   icons: {
-    icon: [{ url: "/icon.png", type: "image/png" }],
-    shortcut: "/icon.png",
-    apple: "/icon.png",
+    icon: [{ url: APP_ICON, type: "image/png" }],
+    shortcut: APP_ICON,
+    apple: APP_ICON,
   },
 };
 

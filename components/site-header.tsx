@@ -7,6 +7,7 @@ import { useFormStatus } from "react-dom";
 import { DesktopNav } from "./desktop-nav";
 import { ThemeToggle } from "./theme-toggle";
 import { logout } from "@/app/login/actions";
+import { APP_ICON, APP_NAME } from "@/lib/app-env";
 import { usePendingPathname } from "./use-pending-pathname";
 
 function LockMenuButton() {
@@ -69,14 +70,14 @@ export function SiteHeader() {
         className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] transition-opacity hover:opacity-75 active:scale-[0.98]"
       >
         <Image
-          src="/icon.png"
+          src={APP_ICON}
           alt=""
           width={22}
           height={22}
           priority
           className="size-[22px] rounded-md object-cover"
         />
-        <span>Khata</span>
+        <span>{APP_NAME}</span>
       </Link>
       <div className="relative flex items-center gap-2" ref={menuRef}>
         <DesktopNav />
