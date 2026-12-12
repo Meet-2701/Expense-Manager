@@ -1,14 +1,21 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useOptimistic, useState, useTransition } from "react";
 import { restoreEntry, softDeleteEntry } from "@/app/entries/actions";
 import { Button } from "@/components/ui/button";
 import { dayLabel, formatSignedINR } from "@/lib/format";
 import type { EntryRow } from "@/lib/ledger";
 
-const UNDO_SECONDS = 10;
+const UNDO_SECONDS = 6;
 
-export function EntryList({ entries }: { entries: EntryRow[] }) {
+export function EntryList({
+  entries,
+  emptyTitle = "This month is empty",
+}: {
+  entries: EntryRow[];
+  emptyTitle?: string;
+}) {
   const [confirmTarget, setConfirmTarget] = useState<EntryRow | null>(null);
   const [toast, setToast] = useState<{ entry: EntryRow; label: string } | null>(
     null,
@@ -103,53 +110,59 @@ export function EntryList({ entries }: { entries: EntryRow[] }) {
             return (
               <li
                 key={entry.id}
-                className="flex items-center justify-between gap-4 py-3.5"
+                className="flex items-center justify-between gap-2 py-2"
               >
-                <div className="min-w-0">
-                  <p className="truncate text-[14px] font-medium">
-                    {entry.note || entry.categoryName || "Entry"}
-                  </p>
-                  <p className="mt-1 text-[12px] text-muted tabular-nums">{meta}</p>
-                </div>
-                <div className="flex shrink-0 items-center gap-2.5">
+                <Link
+                  href={`/add?edit=${entry.id}`}
+                  prefetch={true}
+                  className="-ml-2 flex min-w-0 flex-1 items-center justify-between gap-4 rounded-xl px-2 py-1.5 transition-all duration-100 hover:bg-rule/25 active:scale-[0.99] active:bg-rule/40"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-[14px] font-medium">
+                      {entry.note || entry.categoryName || "Entry"}
+                    </span>
+                    <span className="mt-1 block text-[12px] text-muted tabular-nums">
+                      {meta}
+                    </span>
+                  </span>
                   <span
-                    className={`text-[15px] font-semibold tabular-nums ${
+                    className={`shrink-0 text-[15px] font-semibold tabular-nums ${
                       entry.direction === "give" ? "text-give" : "text-get"
                     }`}
                   >
                     {formatSignedINR(signed)}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmTarget(entry)}
-                    aria-label={`Delete ${entry.note || entry.categoryName || "entry"}`}
-                    className="grid size-8 cursor-pointer place-items-center rounded-full text-muted transition-all hover:bg-give-wash hover:text-give active:scale-[0.92]"
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setConfirmTarget(entry)}
+                  aria-label={`Delete ${entry.note || entry.categoryName || "entry"}`}
+                  className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full text-muted transition-all hover:bg-give-wash hover:text-give active:scale-[0.92]"
+                >
+                  <svg
+                    aria-hidden
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
                   >
-                    <svg
-                      aria-hidden
-                      width="15"
-                      height="15"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.9"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M3 6h18" />
-                      <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
-                      <path d="M10 11v6M14 11v6" />
-                    </svg>
-                  </button>
-                </div>
+                    <path d="M3 6h18" />
+                    <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+                    <path d="M10 11v6M14 11v6" />
+                  </svg>
+                </button>
               </li>
             );
           })}
         </ul>
       ) : (
         <div className="glass-card mt-3 rounded-2xl px-5 py-10 text-center">
-          <p className="text-[14px] font-medium">This month is empty</p>
+          <p className="text-[14px] font-medium">{emptyTitle}</p>
           <p className="mt-1 text-[13px] text-muted">
             Add an entry and it lands here.
           </p>

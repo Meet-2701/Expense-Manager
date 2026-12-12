@@ -19,15 +19,17 @@ function PendingLabel({ label }: { label: string }) {
 }
 
 export function AddEntryLink({
+  href = "/add",
   className = "",
   size = "sm",
 }: {
+  href?: string;
   className?: string;
   size?: "default" | "sm" | "lg" | "icon";
 }) {
   return (
     <Link
-      href="/add"
+      href={href}
       prefetch={true}
       className={buttonVariants({ variant: "primary", size, className })}
     >
