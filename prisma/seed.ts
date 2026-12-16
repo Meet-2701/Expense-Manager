@@ -52,6 +52,12 @@ const samples = [
 ] as const;
 
 async function main() {
+  await db.user.upsert({
+    where: { id: "owner" },
+    create: { id: "owner", name: "Owner", role: "owner" },
+    update: {},
+  });
+
   const categoryIds = new Map<string, string>();
 
   for (const preset of presets) {
@@ -68,6 +74,7 @@ async function main() {
     if (!categoryId) throw new Error(`Missing category ${sample.category}`);
 
     const data = {
+      userId: "owner",
       date: new Date(`${sample.date}T00:00:00.000Z`),
       direction: sample.direction,
       amountPaise: sample.amountPaise,

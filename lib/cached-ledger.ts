@@ -11,90 +11,107 @@ import {
   totalsFor,
   totalsForGroup,
 } from "./ledger";
+import { isSafeId } from "./validation";
+
+function ledgerTag(userId: string): string {
+  return `ledger:${userId}`;
+}
 
 /**
- * Server-cached ledger reads. Every mutation in `app/entries/actions.ts`
- * calls `updateTag("ledger")`, expiring these immediately (read-your-own-writes)
- * while making repeat navigations and prefetches avoid cold cross-region DB queries.
+ * Per-user server-cached ledger reads. Every user-scoped call partitions both
+ * `keyParts` and `tags` by `userId` (`ledger:${userId}`), preventing cross-user
+ * cache poisoning while letting mutations invalidate only the acting user's cache.
  */
-export const cachedMonths = unstable_cache(months, ["ledger-months"], {
-  tags: ["ledger"],
-  revalidate: 120,
-});
+export function cachedMonths(userId: string) {
+  if (!isSafeId(userId)) return Promise.resolve([]);
+  return unstable_cache(
+    async () => months(userId),
+    ["ledger-months", userId],
+    { tags: [ledgerTag(userId)], revalidate: 120 },
+  )();
+}
 
-export const cachedGroups = unstable_cache(groups, ["ledger-groups"], {
-  tags: ["ledger"],
-  revalidate: 120,
-});
+export function cachedGroups(userId: string) {
+  if (!isSafeId(userId)) return Promise.resolve([]);
+  return unstable_cache(
+    async () => groups(userId),
+    ["ledger-groups", userId],
+    { tags: [ledgerTag(userId)], revalidate: 120 },
+  )();
+}
 
-export const cachedGroupsForPicker = unstable_cache(
-  groupsForPicker,
-  ["ledger-groups-picker"],
-  {
-    tags: ["ledger"],
-    revalidate: 120,
-  },
-);
+export function cachedGroupsForPicker(userId: string) {
+  if (!isSafeId(userId)) return Promise.resolve([]);
+  return unstable_cache(
+    async () => groupsForPicker(userId),
+    ["ledger-groups-picker", userId],
+    { tags: [ledgerTag(userId)], revalidate: 120 },
+  )();
+}
 
-export const cachedGroupById = unstable_cache(
-  async (id: string) => groupById(id),
-  ["ledger-group-by-id"],
-  {
-    tags: ["ledger"],
-    revalidate: 120,
-  },
-);
+export function cachedGroupById(userId: string, id: string) {
+  if (!isSafeId(userId) || !isSafeId(id)) return Promise.resolve(null);
+  return unstable_cache(
+    async () => groupById(userId, id),
+    ["ledger-group-by-id", userId, id],
+    { tags: [ledgerTag(userId)], revalidate: 120 },
+  )();
+}
 
 export const cachedCategories = unstable_cache(
   categoriesForPicker,
   ["ledger-categories"],
   {
-    tags: ["ledger"],
+    tags: ["categories"],
     revalidate: 3600,
   },
 );
 
-export const cachedTotalsFor = unstable_cache(
-  async (monthKey: string) => totalsFor(monthKey),
-  ["ledger-totals-for"],
-  {
-    tags: ["ledger"],
-    revalidate: 120,
-  },
-);
+export function cachedTotalsFor(userId: string, monthKey: string) {
+  if (!isSafeId(userId)) {
+    return Promise.resolve({ give: 0, get: 0, net: 0, count: 0 });
+  }
+  return unstable_cache(
+    async () => totalsFor(userId, monthKey),
+    ["ledger-totals-for", userId, monthKey],
+    { tags: [ledgerTag(userId)], revalidate: 120 },
+  )();
+}
 
-export const cachedTotalsForGroup = unstable_cache(
-  async (groupId: string) => totalsForGroup(groupId),
-  ["ledger-totals-for-group"],
-  {
-    tags: ["ledger"],
-    revalidate: 120,
-  },
-);
+export function cachedTotalsForGroup(userId: string, groupId: string) {
+  if (!isSafeId(userId) || !isSafeId(groupId)) {
+    return Promise.resolve({ give: 0, get: 0, net: 0, count: 0 });
+  }
+  return unstable_cache(
+    async () => totalsForGroup(userId, groupId),
+    ["ledger-totals-for-group", userId, groupId],
+    { tags: [ledgerTag(userId)], revalidate: 120 },
+  )();
+}
 
-export const cachedCategoryTotals = unstable_cache(
-  async (monthKey: string) => categoryTotals(monthKey),
-  ["ledger-category-totals"],
-  {
-    tags: ["ledger"],
-    revalidate: 120,
-  },
-);
+export function cachedCategoryTotals(userId: string, monthKey: string) {
+  if (!isSafeId(userId)) return Promise.resolve([]);
+  return unstable_cache(
+    async () => categoryTotals(userId, monthKey),
+    ["ledger-category-totals", userId, monthKey],
+    { tags: [ledgerTag(userId)], revalidate: 120 },
+  )();
+}
 
-export const cachedEntriesForMonth = unstable_cache(
-  async (monthKey: string) => entriesForMonth(monthKey),
-  ["ledger-entries-for-month"],
-  {
-    tags: ["ledger"],
-    revalidate: 120,
-  },
-);
+export function cachedEntriesForMonth(userId: string, monthKey: string) {
+  if (!isSafeId(userId)) return Promise.resolve([]);
+  return unstable_cache(
+    async () => entriesForMonth(userId, monthKey),
+    ["ledger-entries-for-month", userId, monthKey],
+    { tags: [ledgerTag(userId)], revalidate: 120 },
+  )();
+}
 
-export const cachedEntriesForGroup = unstable_cache(
-  async (groupId: string) => entriesForGroup(groupId),
-  ["ledger-entries-for-group"],
-  {
-    tags: ["ledger"],
-    revalidate: 120,
-  },
-);
+export function cachedEntriesForGroup(userId: string, groupId: string) {
+  if (!isSafeId(userId) || !isSafeId(groupId)) return Promise.resolve([]);
+  return unstable_cache(
+    async () => entriesForGroup(userId, groupId),
+    ["ledger-entries-for-group", userId, groupId],
+    { tags: [ledgerTag(userId)], revalidate: 120 },
+  )();
+}

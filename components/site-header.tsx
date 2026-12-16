@@ -6,39 +6,41 @@ import { useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { DesktopNav } from "./desktop-nav";
 import { ThemeToggle } from "./theme-toggle";
-import { logout } from "@/app/login/actions";
+import { logout, logoutAllDevices } from "@/app/login/actions";
 import { APP_ICON, APP_NAME } from "@/lib/app-env";
 import { usePendingPathname } from "./use-pending-pathname";
 
-function LockMenuButton() {
+function MenuSubmitButton({
+  label,
+  pendingLabel,
+  icon,
+  tone = "default",
+}: {
+  label: string;
+  pendingLabel: string;
+  icon: React.ReactNode;
+  tone?: "default" | "danger";
+}) {
   const { pending } = useFormStatus();
   return (
     <button
       type="submit"
       disabled={pending}
-      className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-medium text-ink transition-colors hover:bg-rule/40 disabled:opacity-50"
+      className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-medium transition-colors hover:bg-rule/40 disabled:opacity-50 ${
+        tone === "danger" ? "text-give" : "text-ink"
+      }`}
     >
-      <svg
-        aria-hidden
-        width="14"
-        height="14"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.9"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="text-muted"
-      >
-        <rect x="3" y="11" width="18" height="11" rx="2" />
-        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-      </svg>
-      {pending ? "Locking…" : "Lock ledger"}
+      {icon}
+      {pending ? pendingLabel : label}
     </button>
   );
 }
 
-export function SiteHeader() {
+export function SiteHeader({
+  user = null,
+}: {
+  user?: { name: string; email: string | null } | null;
+}) {
   const { current, navigate } = usePendingPathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -132,9 +134,65 @@ export function SiteHeader() {
         </button>
 
         {menuOpen ? (
-          <div className="glass-pill absolute right-0 top-full z-40 mt-2 min-w-[148px] rounded-2xl p-1.5">
-            <form action={logout}>
-              <LockMenuButton />
+          <div className="glass-pill absolute right-0 top-full z-40 mt-2 min-w-[210px] rounded-2xl p-1.5">
+            {user ? (
+              <div className="border-b border-rule/70 px-3 py-2">
+                <p className="truncate text-[13px] font-medium text-ink">
+                  {user.name}
+                </p>
+                {user.email ? (
+                  <p className="truncate text-[12px] text-muted">
+                    {user.email}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+            <form action={logout} className={user ? "mt-1" : ""}>
+              <MenuSubmitButton
+                label="Sign out"
+                pendingLabel="Signing out…"
+                icon={
+                  <svg
+                    aria-hidden
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="text-muted"
+                  >
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                    <polyline points="16 17 21 12 16 7" />
+                    <line x1="21" y1="12" x2="9" y2="12" />
+                  </svg>
+                }
+              />
+            </form>
+            <form action={logoutAllDevices}>
+              <MenuSubmitButton
+                label="Sign out all devices"
+                pendingLabel="Signing out…"
+                tone="danger"
+                icon={
+                  <svg
+                    aria-hidden
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <rect x="3" y="11" width="18" height="11" rx="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                }
+              />
             </form>
           </div>
         ) : null}
