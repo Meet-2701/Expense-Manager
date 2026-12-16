@@ -2,7 +2,7 @@
 
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireUser } from "@/lib/auth-guard";
+import { requireUserForAction } from "@/lib/auth-guard";
 import {
   insertEntry,
   insertGroup,
@@ -45,7 +45,7 @@ export async function createEntry(
   _previous: EntryFormState,
   formData: FormData,
 ): Promise<EntryFormState> {
-  const session = await requireUser();
+  const session = await requireUserForAction();
 
   const parsed = parseEntryForm(formData);
   if (!parsed.ok) return { error: parsed.error };
@@ -67,7 +67,7 @@ export async function updateEntry(
   _previous: EntryFormState,
   formData: FormData,
 ): Promise<EntryFormState> {
-  const session = await requireUser();
+  const session = await requireUserForAction();
 
   const parsed = parseEntryForm(formData);
   if (!parsed.ok) return { error: parsed.error };
@@ -86,7 +86,7 @@ export async function updateEntry(
 
 /** Soft delete: the undo window is a UI grace period, the row stays recoverable. */
 export async function softDeleteEntry(id: string): Promise<{ ok: boolean }> {
-  const session = await requireUser();
+  const session = await requireUserForAction();
   const target = await softDeleteEntryById(session.userId, id);
   if (!target) return { ok: false };
 
@@ -98,7 +98,7 @@ export async function softDeleteEntry(id: string): Promise<{ ok: boolean }> {
 }
 
 export async function restoreEntry(id: string): Promise<{ ok: boolean }> {
-  const session = await requireUser();
+  const session = await requireUserForAction();
   const target = await restoreEntryById(session.userId, id);
   if (!target) return { ok: false };
 
@@ -113,7 +113,7 @@ export async function createGroup(
   _previous: GroupFormState,
   formData: FormData,
 ): Promise<GroupFormState> {
-  const session = await requireUser();
+  const session = await requireUserForAction();
 
   const rawName = String(formData.get("name") ?? "");
   const created = await insertGroup(session.userId, rawName);
@@ -124,7 +124,7 @@ export async function createGroup(
 }
 
 export async function deleteGroup(id: string): Promise<void> {
-  const session = await requireUser();
+  const session = await requireUserForAction();
   const deleted = await softDeleteGroupById(session.userId, id);
   if (deleted) {
     revalidateLedger(session.userId, { groupIds: [id] });

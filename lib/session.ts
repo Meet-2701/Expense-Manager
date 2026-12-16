@@ -1,27 +1,17 @@
-import { createHash, createHmac, randomBytes } from "node:crypto";
-import { SignJWT, jwtVerify } from "jose";
+import { createHash, randomBytes } from "node:crypto";
+import {
+  REFRESH_GRACE_WINDOW_MS,
+  REFRESH_INACTIVITY_TTL_SECONDS,
+  createAccessToken,
+  isRefreshTokenFormat,
+  type UserRole,
+} from "./access-token";
 import { db } from "./db";
-import type { UserRole } from "./generated/prisma/enums";
 import { isSafeId } from "./validation";
 
-export const ACCESS_COOKIE = "khata_access";
-export const REFRESH_COOKIE = "khata_refresh";
-export const LEGACY_SESSION_COOKIE = "khata_session";
+export * from "./access-token";
 
-export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60; // 15 minutes
-export const REFRESH_INACTIVITY_TTL_SECONDS = 7 * 24 * 60 * 60; // 7 days
-export const REFRESH_GRACE_WINDOW_MS = 10_000; // 10s for concurrent requests
-
-const ISSUER = "khata";
-const AUDIENCE = "khata-app";
-const REFRESH_TOKEN_PATTERN = /^[A-Za-z0-9_-]{32,128}$/;
 const SESSION_PRUNE_AGE_MS = 30 * 24 * 60 * 60 * 1000;
-
-export type AccessTokenPayload = {
-  userId: string;
-  sessionId: string;
-  role: UserRole;
-};
 
 export type RefreshResult =
   | {
@@ -37,107 +27,12 @@ export type RefreshResult =
       reason: "invalid" | "revoked" | "expired" | "reused";
     };
 
-function accessSecretKey(): Uint8Array | null {
-  const secret = process.env.AUTH_SECRET;
-  if (!secret || secret.length < 32) return null;
-  // Derive a distinct domain-separated HMAC key so legacy `khata_session` JWTs
-  // signed directly with AUTH_SECRET can never verify as access tokens.
-  return new Uint8Array(
-    createHmac("sha256", secret).update("khata:access-token:v1").digest(),
-  );
-}
-
-/** True once the operator has configured a 32+ character AUTH_SECRET. */
-export function sessionSecretConfigured(): boolean {
-  return accessSecretKey() !== null;
-}
-
 export function hashRefreshToken(rawToken: string): string {
   return createHash("sha256").update(rawToken).digest("hex");
 }
 
 export function generateRefreshToken(): string {
   return randomBytes(32).toString("base64url");
-}
-
-export async function createAccessToken({
-  userId,
-  sessionId,
-  role,
-}: AccessTokenPayload): Promise<string> {
-  const key = accessSecretKey();
-  if (!key) throw new Error("AUTH_SECRET must be set (32+ characters)");
-
-  return new SignJWT({ typ: "access", sid: sessionId, role })
-    .setProtectedHeader({ alg: "HS256" })
-    .setSubject(userId)
-    .setIssuer(ISSUER)
-    .setAudience(AUDIENCE)
-    .setIssuedAt()
-    .setExpirationTime(`${ACCESS_TOKEN_TTL_SECONDS}s`)
-    .sign(key);
-}
-
-export async function verifyAccessToken(
-  token: string | undefined,
-): Promise<AccessTokenPayload | null> {
-  const key = accessSecretKey();
-  if (!key || !token) return null;
-
-  try {
-    const { payload } = await jwtVerify(token, key, {
-      algorithms: ["HS256"],
-      issuer: ISSUER,
-      audience: AUDIENCE,
-    });
-
-    const userId = payload.sub;
-    const sessionId = payload.sid;
-    const role = payload.role;
-
-    if (
-      payload.typ !== "access" ||
-      !isSafeId(userId) ||
-      !isSafeId(sessionId) ||
-      (role !== "owner" && role !== "member")
-    ) {
-      return null;
-    }
-
-    return { userId, sessionId, role };
-  } catch {
-    return null;
-  }
-}
-
-export function accessCookieOptions() {
-  return {
-    httpOnly: true,
-    sameSite: "lax" as const,
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: ACCESS_TOKEN_TTL_SECONDS,
-  };
-}
-
-export function refreshCookieOptions() {
-  return {
-    httpOnly: true,
-    sameSite: "lax" as const,
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: REFRESH_INACTIVITY_TTL_SECONDS,
-  };
-}
-
-export function expiredCookieOptions() {
-  return {
-    httpOnly: true,
-    sameSite: "lax" as const,
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: 0,
-  };
 }
 
 export async function createAuthSession(
@@ -194,7 +89,7 @@ export async function createAuthSession(
 export async function refreshAuthSession(
   rawRefreshToken: string | undefined,
 ): Promise<RefreshResult> {
-  if (!rawRefreshToken || !REFRESH_TOKEN_PATTERN.test(rawRefreshToken)) {
+  if (!isRefreshTokenFormat(rawRefreshToken)) {
     return { ok: false, reason: "invalid" };
   }
 
@@ -359,7 +254,7 @@ export async function revokeSessionById(
 export async function revokeSessionByRefreshToken(
   rawRefreshToken: string | undefined,
 ): Promise<void> {
-  if (!rawRefreshToken || !REFRESH_TOKEN_PATTERN.test(rawRefreshToken)) return;
+  if (!isRefreshTokenFormat(rawRefreshToken)) return;
   const incomingHash = hashRefreshToken(rawRefreshToken);
   await db.refreshSession.updateMany({
     where: {

@@ -1,6 +1,7 @@
 ﻿import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { MAX_PASSWORD_LENGTH } from "./validation";
 
-export const MAX_PASSWORD_LENGTH = 128;
+export { MAX_PASSWORD_LENGTH };
 
 /**
  * Valid scrypt hash used for constant-time password verification when an email
