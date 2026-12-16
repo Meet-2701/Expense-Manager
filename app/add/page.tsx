@@ -1,26 +1,27 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
 import { EntryForm } from "@/components/entry-form";
 import { cachedCategories, cachedGroupsForPicker } from "@/lib/cached-ledger";
 import { entryById } from "@/lib/ledger";
 import { todayIST } from "@/lib/clock";
-import { requireOwner } from "@/lib/auth-guard";
+import { getUserProfile, requireUser } from "@/lib/auth-guard";
 
 export default async function AddPage({
   searchParams,
 }: {
   searchParams: Promise<{ edit?: string; group?: string }>;
 }) {
-  await requireOwner();
-
+  const session = await requireUser();
   const { edit, group } = await searchParams;
 
-  const [categories, groups, initialEntry, today] = await Promise.all([
+  const [user, categories, groups, initialEntry, today] = await Promise.all([
+    getUserProfile(session.userId),
     cachedCategories(),
-    cachedGroupsForPicker(),
-    edit ? entryById(edit) : Promise.resolve(null),
+    cachedGroupsForPicker(session.userId),
+    edit ? entryById(session.userId, edit) : Promise.resolve(null),
     Promise.resolve(todayIST()),
   ]);
+  if (!user) redirect("/login");
 
   if (edit && !initialEntry) notFound();
 
@@ -32,7 +33,7 @@ export default async function AddPage({
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeader user={user} />
 
       <div className="mt-4">
         <h1 className="text-[22px] font-semibold tracking-[-0.02em]">

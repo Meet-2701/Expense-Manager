@@ -1,5 +1,5 @@
-// Expense ledger — one user, ₹ INR, IST.
-// See .scratch/expense-manager/issues/01-entry-lifecycle.md and 02-month-balance.md.
+// Expense ledger — multi-user (up to 15 members + owner), ₹ INR, IST.
+// See .scratch/expense-manager/issues/01-entry-lifecycle.md, 02-month-balance.md, and 10-multi-user-auth.md.
 
 generator client {
   provider = "prisma-client"
@@ -14,6 +14,63 @@ datasource db {
 enum Direction {
   give
   get
+}
+
+/// Account role: the legacy `owner` or a signed-up `member` (capped at 15).
+enum UserRole {
+  owner
+  member
+}
+
+/// Registered user account. The pre-seeded `'owner'` row may have null
+/// email/passwordHash until claimed via `/claim`.
+model User {
+  id           String   @id @default(cuid())
+  email        String?  @unique
+  name         String
+  passwordHash String?  @map("password_hash")
+  role         UserRole @default(member)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  entries  Entry[]
+  groups   Group[]
+  sessions RefreshSession[]
+
+  @@index([role])
+  @@map("users")
+}
+
+/// Rotating refresh-token session with 7-day sliding inactivity expiry.
+model RefreshSession {
+  id                String    @id @default(cuid())
+  userId            String    @map("user_id")
+  currentTokenHash  String    @unique @map("current_token_hash")
+  previousTokenHash String?   @map("previous_token_hash")
+  rotatedAt         DateTime? @map("rotated_at") @db.Timestamptz(3)
+  lastActivityAt    DateTime  @default(now()) @map("last_activity_at") @db.Timestamptz(3)
+  expiresAt         DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt         DateTime? @map("revoked_at") @db.Timestamptz(3)
+  userAgent         String?   @map("user_agent")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([previousTokenHash])
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+  @@map("refresh_sessions")
+}
+
+/// Postgres-backed auth rate-limit buckets shared across serverless instances.
+model AuthRateLimit {
+  key         String   @id
+  failures    Int      @default(0)
+  windowStart DateTime @default(now()) @map("window_start") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([windowStart])
+  @@map("auth_rate_limits")
 }
 
 /// A spending category. Stored as rows (not an enum) so a rename never
@@ -34,14 +91,17 @@ model Category {
 /// A custom expense group (e.g. a trip) managed separately from monthly ledgers.
 model Group {
   id        String    @id @default(cuid())
+  userId    String    @default("owner") @map("user_id")
   name      String
   deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
   entries Entry[]
 
   @@index([deletedAt, createdAt])
+  @@index([userId, deletedAt, createdAt])
   @@map("groups")
 }
 
@@ -49,6 +109,7 @@ model Group {
 /// a plain range query. Amounts are integer paise — never floats.
 model Entry {
   id          String    @id @default(cuid())
+  userId      String    @default("owner") @map("user_id")
   date        DateTime  @db.Date
   direction   Direction
   amountPaise Int       @map("amount_paise")
@@ -59,6 +120,7 @@ model Entry {
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  user     User      @relation(fields: [userId], references: [id], onDelete: Restrict)
   category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   group    Group?    @relation(fields: [groupId], references: [id], onDelete: SetNull)
 
@@ -68,5 +130,8 @@ model Entry {
   @@index([direction, date])
   @@index([categoryId])
   @@index([groupId])
+  @@index([userId, deletedAt, date])
+  @@index([userId, deletedAt, groupId])
+  @@index([userId, direction, date])
   @@map("entries")
 }

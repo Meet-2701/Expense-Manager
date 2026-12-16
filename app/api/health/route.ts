@@ -1,14 +1,19 @@
 import { NextResponse } from "next/server";
+import { getSession } from "@/lib/auth-guard";
 import { db } from "@/lib/db";
 
 /**
- * Liveness + database round-trip, for a deploy check or `curl`.
- * Protected by the same passcode gate as every other route.
+ * Liveness + database round-trip, scoped to the authenticated user.
  */
 export async function GET() {
+  const session = await getSession();
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const [entries, categories] = await Promise.all([
-      db.entry.count({ where: { deletedAt: null } }),
+      db.entry.count({ where: { userId: session.userId, deletedAt: null } }),
       db.category.count(),
     ]);
 
@@ -23,7 +28,12 @@ export async function GET() {
       {
         status: "error",
         database: "unreachable",
-        message: error instanceof Error ? error.message : "unknown error",
+        message:
+          process.env.NODE_ENV === "production"
+            ? "Database unreachable"
+            : error instanceof Error
+              ? error.message
+              : "unknown error",
       },
       { status: 500 },
     );

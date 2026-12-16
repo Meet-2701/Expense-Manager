@@ -1,6 +1,7 @@
 import { db } from "./db";
 import { monthRange } from "./clock";
 import type { Direction } from "./generated/prisma/enums";
+import { isSafeId } from "./validation";
 
 export type MonthSummary = {
   key: string;
@@ -36,8 +37,17 @@ export type EntryRow = {
   groupId: string | null;
 };
 
-/** Every month that has at least one live ungrouped Entry, newest first. */
-export async function months(): Promise<MonthSummary[]> {
+const EMPTY_TOTALS: Omit<MonthSummary, "key"> = {
+  give: 0,
+  get: 0,
+  net: 0,
+  count: 0,
+};
+
+/** Every month that has at least one live ungrouped Entry for the user, newest first. */
+export async function months(userId: string): Promise<MonthSummary[]> {
+  if (!isSafeId(userId)) return [];
+
   const rows = await db.$queryRaw<
     { key: string; give: bigint; get: bigint; count: bigint }[]
   >`
@@ -46,7 +56,7 @@ export async function months(): Promise<MonthSummary[]> {
            COALESCE(SUM(amount_paise) FILTER (WHERE direction = 'get'), 0)::bigint AS get,
            COUNT(*)::bigint AS count
     FROM entries
-    WHERE deleted_at IS NULL AND group_id IS NULL
+    WHERE user_id = ${userId} AND deleted_at IS NULL AND group_id IS NULL
     GROUP BY 1
     ORDER BY 1 DESC
   `;
@@ -64,8 +74,10 @@ export async function months(): Promise<MonthSummary[]> {
   });
 }
 
-/** Every live custom expense group with its totals, newest first. */
-export async function groups(): Promise<GroupSummary[]> {
+/** Every live custom expense group for the user with its totals, newest first. */
+export async function groups(userId: string): Promise<GroupSummary[]> {
+  if (!isSafeId(userId)) return [];
+
   const rows = await db.$queryRaw<
     { id: string; name: string; give: bigint; get: bigint; count: bigint }[]
   >`
@@ -75,8 +87,11 @@ export async function groups(): Promise<GroupSummary[]> {
            COALESCE(SUM(e.amount_paise) FILTER (WHERE e.direction = 'get'), 0)::bigint AS get,
            COUNT(e.id)::bigint AS count
     FROM groups g
-    LEFT JOIN entries e ON e.group_id = g.id AND e.deleted_at IS NULL
-    WHERE g.deleted_at IS NULL
+    LEFT JOIN entries e
+      ON e.group_id = g.id
+      AND e.user_id = g.user_id
+      AND e.deleted_at IS NULL
+    WHERE g.user_id = ${userId} AND g.deleted_at IS NULL
     GROUP BY g.id, g.name, g.created_at
     ORDER BY g.created_at DESC
   `;
@@ -96,23 +111,35 @@ export async function groups(): Promise<GroupSummary[]> {
 }
 
 export async function groupById(
+  userId: string,
   id: string,
 ): Promise<{ id: string; name: string } | null> {
+  if (!isSafeId(userId) || !isSafeId(id)) return null;
+
   return db.group.findFirst({
-    where: { id, deletedAt: null },
+    where: { id, userId, deletedAt: null },
     select: { id: true, name: true },
   });
 }
 
-export async function groupsForPicker(): Promise<{ id: string; name: string }[]> {
+export async function groupsForPicker(
+  userId: string,
+): Promise<{ id: string; name: string }[]> {
+  if (!isSafeId(userId)) return [];
+
   return db.group.findMany({
-    where: { deletedAt: null },
+    where: { userId, deletedAt: null },
     orderBy: [{ createdAt: "desc" }],
     select: { id: true, name: true },
   });
 }
 
-export async function totalsFor(monthKey: string): Promise<Omit<MonthSummary, "key">> {
+export async function totalsFor(
+  userId: string,
+  monthKey: string,
+): Promise<Omit<MonthSummary, "key">> {
+  if (!isSafeId(userId)) return { ...EMPTY_TOTALS };
+
   const { start, end } = monthRange(monthKey);
 
   const rows = await db.$queryRaw<
@@ -122,7 +149,7 @@ export async function totalsFor(monthKey: string): Promise<Omit<MonthSummary, "k
            COALESCE(SUM(amount_paise) FILTER (WHERE direction = 'get'), 0)::bigint AS get,
            COUNT(*)::bigint AS count
     FROM entries
-    WHERE deleted_at IS NULL AND group_id IS NULL AND date >= ${start} AND date < ${end}
+    WHERE user_id = ${userId} AND deleted_at IS NULL AND group_id IS NULL AND date >= ${start} AND date < ${end}
   `;
 
   const row = rows[0] ?? { give: 0n, get: 0n, count: 0n };
@@ -132,8 +159,11 @@ export async function totalsFor(monthKey: string): Promise<Omit<MonthSummary, "k
 }
 
 export async function totalsForGroup(
+  userId: string,
   groupId: string,
 ): Promise<Omit<MonthSummary, "key">> {
+  if (!isSafeId(userId) || !isSafeId(groupId)) return { ...EMPTY_TOTALS };
+
   const rows = await db.$queryRaw<
     { give: bigint; get: bigint; count: bigint }[]
   >`
@@ -141,7 +171,7 @@ export async function totalsForGroup(
            COALESCE(SUM(amount_paise) FILTER (WHERE direction = 'get'), 0)::bigint AS get,
            COUNT(*)::bigint AS count
     FROM entries
-    WHERE deleted_at IS NULL AND group_id = ${groupId}
+    WHERE user_id = ${userId} AND deleted_at IS NULL AND group_id = ${groupId}
   `;
 
   const row = rows[0] ?? { give: 0n, get: 0n, count: 0n };
@@ -151,12 +181,18 @@ export async function totalsForGroup(
 }
 
 /** Spend per category for one month, largest first. `get` rows and group rows are excluded. */
-export async function categoryTotals(monthKey: string): Promise<CategoryTotal[]> {
+export async function categoryTotals(
+  userId: string,
+  monthKey: string,
+): Promise<CategoryTotal[]> {
+  if (!isSafeId(userId)) return [];
+
   const { start, end } = monthRange(monthKey);
 
   const grouped = await db.entry.groupBy({
     by: ["categoryId"],
     where: {
+      userId,
       deletedAt: null,
       groupId: null,
       direction: "give",
@@ -190,12 +226,22 @@ export async function categoryTotals(monthKey: string): Promise<CategoryTotal[]>
     .sort((a, b) => b.amount - a.amount);
 }
 
-/** Live ungrouped Entries in a month, grouped for reading: newest date first. */
-export async function entriesForMonth(monthKey: string): Promise<EntryRow[]> {
+/** Live ungrouped Entries in a month for the user, grouped for reading: newest date first. */
+export async function entriesForMonth(
+  userId: string,
+  monthKey: string,
+): Promise<EntryRow[]> {
+  if (!isSafeId(userId)) return [];
+
   const { start, end } = monthRange(monthKey);
 
   const rows = await db.entry.findMany({
-    where: { deletedAt: null, groupId: null, date: { gte: start, lt: end } },
+    where: {
+      userId,
+      deletedAt: null,
+      groupId: null,
+      date: { gte: start, lt: end },
+    },
     orderBy: [{ date: "desc" }, { createdAt: "desc" }],
     select: {
       id: true,
@@ -221,10 +267,15 @@ export async function entriesForMonth(monthKey: string): Promise<EntryRow[]> {
   }));
 }
 
-/** Live Entries in a custom group, newest date first. */
-export async function entriesForGroup(groupId: string): Promise<EntryRow[]> {
+/** Live Entries in a custom group for the user, newest date first. */
+export async function entriesForGroup(
+  userId: string,
+  groupId: string,
+): Promise<EntryRow[]> {
+  if (!isSafeId(userId) || !isSafeId(groupId)) return [];
+
   const rows = await db.entry.findMany({
-    where: { deletedAt: null, groupId },
+    where: { userId, deletedAt: null, groupId },
     orderBy: [{ date: "desc" }, { createdAt: "desc" }],
     select: {
       id: true,
@@ -250,10 +301,15 @@ export async function entriesForGroup(groupId: string): Promise<EntryRow[]> {
   }));
 }
 
-/** Single live Entry by ID, used when opening an entry for editing. */
-export async function entryById(id: string): Promise<EntryRow | null> {
+/** Single live Entry by ID scoped to the user, used when opening an entry for editing. */
+export async function entryById(
+  userId: string,
+  id: string,
+): Promise<EntryRow | null> {
+  if (!isSafeId(userId) || !isSafeId(id)) return null;
+
   const row = await db.entry.findFirst({
-    where: { id, deletedAt: null },
+    where: { id, userId, deletedAt: null },
     select: {
       id: true,
       date: true,

@@ -1,6 +1,7 @@
 import { db } from "./db";
 import { isValidDateKey } from "./clock";
 import type { Direction } from "./generated/prisma/enums";
+import { isSafeId } from "./validation";
 
 export const MAX_AMOUNT_PAISE = 1_000_000_000; // ₹1 crore
 export const MAX_NOTE_LENGTH = 500;
@@ -51,8 +52,11 @@ export function parseEntryForm(formData: FormData): ParseResult {
     return { ok: false, error: `Note must be ${MAX_NOTE_LENGTH} characters or fewer.` };
   }
 
-  const rawCategoryId = String(formData.get("categoryId") ?? "");
+  const rawCategoryId = String(formData.get("categoryId") ?? "").trim();
   const categoryId = rawCategoryId === "" ? null : rawCategoryId;
+  if (categoryId !== null && !isSafeId(categoryId)) {
+    return { ok: false, error: "Invalid category." };
+  }
 
   if (direction === "give" && !categoryId) {
     return { ok: false, error: "Give entries need a category." };
@@ -60,6 +64,9 @@ export function parseEntryForm(formData: FormData): ParseResult {
 
   const rawGroupId = String(formData.get("groupId") ?? "").trim();
   const groupId = rawGroupId === "" ? null : rawGroupId;
+  if (groupId !== null && !isSafeId(groupId)) {
+    return { ok: false, error: "Invalid group." };
+  }
 
   return {
     ok: true,
@@ -75,12 +82,20 @@ export function parseEntryForm(formData: FormData): ParseResult {
 }
 
 export async function insertEntry(
+  userId: string,
   input: EntryInput,
 ): Promise<
   | { ok: true; id: string; monthKey: string; groupId: string | null }
   | { ok: false; error: string }
 > {
+  if (!isSafeId(userId)) {
+    return { ok: false, error: "Unauthorized." };
+  }
+
   if (input.categoryId) {
+    if (!isSafeId(input.categoryId)) {
+      return { ok: false, error: "That category no longer exists." };
+    }
     const exists = await db.category.findUnique({
       where: { id: input.categoryId },
       select: { id: true },
@@ -89,8 +104,11 @@ export async function insertEntry(
   }
 
   if (input.groupId) {
+    if (!isSafeId(input.groupId)) {
+      return { ok: false, error: "That group no longer exists." };
+    }
     const groupExists = await db.group.findFirst({
-      where: { id: input.groupId, deletedAt: null },
+      where: { id: input.groupId, userId, deletedAt: null },
       select: { id: true },
     });
     if (!groupExists) return { ok: false, error: "That group no longer exists." };
@@ -98,6 +116,7 @@ export async function insertEntry(
 
   const entry = await db.entry.create({
     data: {
+      userId,
       date: new Date(`${input.date}T00:00:00.000Z`),
       direction: input.direction,
       amountPaise: input.amountPaise,
@@ -117,6 +136,7 @@ export async function insertEntry(
 }
 
 export async function updateEntryById(
+  userId: string,
   id: string,
   input: EntryInput,
 ): Promise<
@@ -130,8 +150,12 @@ export async function updateEntryById(
     }
   | { ok: false; error: string }
 > {
+  if (!isSafeId(userId) || !isSafeId(id)) {
+    return { ok: false, error: "That entry no longer exists." };
+  }
+
   const existing = await db.entry.findFirst({
-    where: { id, deletedAt: null },
+    where: { id, userId, deletedAt: null },
     select: { id: true, date: true, groupId: true },
   });
   if (!existing) {
@@ -139,6 +163,9 @@ export async function updateEntryById(
   }
 
   if (input.categoryId) {
+    if (!isSafeId(input.categoryId)) {
+      return { ok: false, error: "That category no longer exists." };
+    }
     const exists = await db.category.findUnique({
       where: { id: input.categoryId },
       select: { id: true },
@@ -147,15 +174,18 @@ export async function updateEntryById(
   }
 
   if (input.groupId) {
+    if (!isSafeId(input.groupId)) {
+      return { ok: false, error: "That group no longer exists." };
+    }
     const groupExists = await db.group.findFirst({
-      where: { id: input.groupId, deletedAt: null },
+      where: { id: input.groupId, userId, deletedAt: null },
       select: { id: true },
     });
     if (!groupExists) return { ok: false, error: "That group no longer exists." };
   }
 
-  const updated = await db.entry.update({
-    where: { id },
+  const updated = await db.entry.updateMany({
+    where: { id, userId, deletedAt: null },
     data: {
       date: new Date(`${input.date}T00:00:00.000Z`),
       direction: input.direction,
@@ -164,53 +194,84 @@ export async function updateEntryById(
       groupId: input.groupId,
       note: input.note,
     },
-    select: { id: true, date: true, groupId: true },
   });
+
+  if (updated.count !== 1) {
+    return { ok: false, error: "That entry no longer exists." };
+  }
 
   return {
     ok: true,
-    id: updated.id,
-    monthKey: updated.date.toISOString().slice(0, 7),
+    id,
+    monthKey: input.date.slice(0, 7),
     prevMonthKey: existing.date.toISOString().slice(0, 7),
-    groupId: updated.groupId,
+    groupId: input.groupId,
     prevGroupId: existing.groupId,
   };
 }
 
 export async function softDeleteEntryById(
+  userId: string,
   id: string,
-): Promise<{ monthKey: string; groupId: string | null }> {
-  const entry = await db.entry.update({
-    where: { id },
-    data: { deletedAt: new Date() },
+): Promise<{ monthKey: string; groupId: string | null } | null> {
+  if (!isSafeId(userId) || !isSafeId(id)) return null;
+
+  const existing = await db.entry.findFirst({
+    where: { id, userId, deletedAt: null },
     select: { date: true, groupId: true },
   });
+  if (!existing) return null;
+
+  const res = await db.entry.updateMany({
+    where: { id, userId, deletedAt: null },
+    data: { deletedAt: new Date() },
+  });
+  if (res.count !== 1) return null;
+
   return {
-    monthKey: entry.date.toISOString().slice(0, 7),
-    groupId: entry.groupId,
+    monthKey: existing.date.toISOString().slice(0, 7),
+    groupId: existing.groupId,
   };
 }
 
 export async function restoreEntryById(
+  userId: string,
   id: string,
-): Promise<{ monthKey: string; groupId: string | null }> {
-  const entry = await db.entry.update({
-    where: { id },
-    data: { deletedAt: null },
+): Promise<{ monthKey: string; groupId: string | null } | null> {
+  if (!isSafeId(userId) || !isSafeId(id)) return null;
+
+  const existing = await db.entry.findFirst({
+    where: { id, userId, deletedAt: { not: null } },
     select: { date: true, groupId: true },
   });
+  if (!existing) return null;
+
+  const res = await db.entry.updateMany({
+    where: { id, userId, deletedAt: { not: null } },
+    data: { deletedAt: null },
+  });
+  if (res.count !== 1) return null;
+
   return {
-    monthKey: entry.date.toISOString().slice(0, 7),
-    groupId: entry.groupId,
+    monthKey: existing.date.toISOString().slice(0, 7),
+    groupId: existing.groupId,
   };
 }
 
 export async function insertGroup(
+  userId: string,
   rawName: string,
 ): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+  if (!isSafeId(userId)) {
+    return { ok: false, error: "Unauthorized." };
+  }
+
   const name = rawName.trim();
   if (!name) {
     return { ok: false, error: "Enter a group name." };
+  }
+  if (/[\x00-\x1f\x7f]/.test(name)) {
+    return { ok: false, error: "Group name contains unsupported characters." };
   }
   if (name.length > MAX_GROUP_NAME_LENGTH) {
     return {
@@ -220,23 +281,35 @@ export async function insertGroup(
   }
 
   const group = await db.group.create({
-    data: { name },
+    data: { userId, name },
     select: { id: true },
   });
 
   return { ok: true, id: group.id };
 }
 
-export async function softDeleteGroupById(id: string): Promise<void> {
-  const now = new Date();
-  await db.$transaction([
-    db.entry.updateMany({
-      where: { groupId: id, deletedAt: null },
+export async function softDeleteGroupById(
+  userId: string,
+  id: string,
+): Promise<boolean> {
+  if (!isSafeId(userId) || !isSafeId(id)) return false;
+
+  return db.$transaction(async (tx) => {
+    const existing = await tx.group.findFirst({
+      where: { id, userId, deletedAt: null },
+      select: { id: true },
+    });
+    if (!existing) return false;
+
+    const now = new Date();
+    await tx.entry.updateMany({
+      where: { groupId: id, userId, deletedAt: null },
       data: { deletedAt: now },
-    }),
-    db.group.update({
-      where: { id },
+    });
+    const res = await tx.group.updateMany({
+      where: { id, userId, deletedAt: null },
       data: { deletedAt: now },
-    }),
-  ]);
+    });
+    return res.count === 1;
+  });
 }

@@ -1,20 +1,26 @@
-﻿import { SiteHeader } from "@/components/site-header";
+﻿import { redirect } from "next/navigation";
+import { SiteHeader } from "@/components/site-header";
 import { MonthRow } from "@/components/month-row";
 import { GroupRow } from "@/components/group-row";
 import { AddEntryLink } from "@/components/add-entry-link";
 import { NewGroupButton } from "@/components/new-group-button";
 import { cachedGroups, cachedMonths } from "@/lib/cached-ledger";
-import { requireOwner } from "@/lib/auth-guard";
+import { getUserProfile, requireUser } from "@/lib/auth-guard";
 
 export default async function MonthsPage() {
-  await requireOwner();
+  const session = await requireUser();
 
-  const [all, groups] = await Promise.all([cachedMonths(), cachedGroups()]);
+  const [user, all, groups] = await Promise.all([
+    getUserProfile(session.userId),
+    cachedMonths(session.userId),
+    cachedGroups(session.userId),
+  ]);
+  if (!user) redirect("/login");
 
   if (all.length === 0 && groups.length === 0) {
     return (
       <>
-        <SiteHeader />
+        <SiteHeader user={user} />
         <section className="mt-16 text-center">
           <p className="text-[15px] font-medium">No entries yet</p>
           <p className="mx-auto mt-1.5 max-w-[30ch] text-[13px] leading-relaxed text-muted">
@@ -32,7 +38,7 @@ export default async function MonthsPage() {
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeader user={user} />
 
       {groups.length > 0 ? (
         <section className="mt-8">

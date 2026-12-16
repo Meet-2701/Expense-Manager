@@ -2,7 +2,7 @@
 
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireOwner } from "@/lib/auth-guard";
+import { requireUser } from "@/lib/auth-guard";
 import {
   insertEntry,
   insertGroup,
@@ -20,14 +20,17 @@ export type EntryFormState =
 
 export type GroupFormState = { error: string } | null;
 
-function revalidateLedger({
-  monthKeys = [],
-  groupIds = [],
-}: {
-  monthKeys?: (string | null | undefined)[];
-  groupIds?: (string | null | undefined)[];
-}) {
-  updateTag("ledger");
+function revalidateLedger(
+  userId: string,
+  {
+    monthKeys = [],
+    groupIds = [],
+  }: {
+    monthKeys?: (string | null | undefined)[];
+    groupIds?: (string | null | undefined)[];
+  },
+) {
+  updateTag(`ledger:${userId}`);
   revalidatePath("/");
   revalidatePath("/analysis");
   for (const monthKey of new Set(monthKeys.filter(Boolean) as string[])) {
@@ -42,15 +45,15 @@ export async function createEntry(
   _previous: EntryFormState,
   formData: FormData,
 ): Promise<EntryFormState> {
-  await requireOwner();
+  const session = await requireUser();
 
   const parsed = parseEntryForm(formData);
   if (!parsed.ok) return { error: parsed.error };
 
-  const created = await insertEntry(parsed.value);
+  const created = await insertEntry(session.userId, parsed.value);
   if (!created.ok) return { error: created.error };
 
-  revalidateLedger({
+  revalidateLedger(session.userId, {
     monthKeys: [created.monthKey],
     groupIds: [created.groupId],
   });
@@ -64,15 +67,15 @@ export async function updateEntry(
   _previous: EntryFormState,
   formData: FormData,
 ): Promise<EntryFormState> {
-  await requireOwner();
+  const session = await requireUser();
 
   const parsed = parseEntryForm(formData);
   if (!parsed.ok) return { error: parsed.error };
 
-  const updated = await updateEntryById(entryId, parsed.value);
+  const updated = await updateEntryById(session.userId, entryId, parsed.value);
   if (!updated.ok) return { error: updated.error };
 
-  revalidateLedger({
+  revalidateLedger(session.userId, {
     monthKeys: [updated.prevMonthKey, updated.monthKey],
     groupIds: [updated.prevGroupId, updated.groupId],
   });
@@ -83,9 +86,11 @@ export async function updateEntry(
 
 /** Soft delete: the undo window is a UI grace period, the row stays recoverable. */
 export async function softDeleteEntry(id: string): Promise<{ ok: boolean }> {
-  await requireOwner();
-  const target = await softDeleteEntryById(id);
-  revalidateLedger({
+  const session = await requireUser();
+  const target = await softDeleteEntryById(session.userId, id);
+  if (!target) return { ok: false };
+
+  revalidateLedger(session.userId, {
     monthKeys: [target.monthKey],
     groupIds: [target.groupId],
   });
@@ -93,9 +98,11 @@ export async function softDeleteEntry(id: string): Promise<{ ok: boolean }> {
 }
 
 export async function restoreEntry(id: string): Promise<{ ok: boolean }> {
-  await requireOwner();
-  const target = await restoreEntryById(id);
-  revalidateLedger({
+  const session = await requireUser();
+  const target = await restoreEntryById(session.userId, id);
+  if (!target) return { ok: false };
+
+  revalidateLedger(session.userId, {
     monthKeys: [target.monthKey],
     groupIds: [target.groupId],
   });
@@ -106,19 +113,21 @@ export async function createGroup(
   _previous: GroupFormState,
   formData: FormData,
 ): Promise<GroupFormState> {
-  await requireOwner();
+  const session = await requireUser();
 
   const rawName = String(formData.get("name") ?? "");
-  const created = await insertGroup(rawName);
+  const created = await insertGroup(session.userId, rawName);
   if (!created.ok) return { error: created.error };
 
-  revalidateLedger({ groupIds: [created.id] });
+  revalidateLedger(session.userId, { groupIds: [created.id] });
   redirect(`/group/${created.id}`);
 }
 
 export async function deleteGroup(id: string): Promise<void> {
-  await requireOwner();
-  await softDeleteGroupById(id);
-  revalidateLedger({ groupIds: [id] });
+  const session = await requireUser();
+  const deleted = await softDeleteGroupById(session.userId, id);
+  if (deleted) {
+    revalidateLedger(session.userId, { groupIds: [id] });
+  }
   redirect("/");
 }

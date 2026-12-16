@@ -48,7 +48,9 @@ const items = [
 export function TabBar() {
   const { current, navigate } = usePendingPathname();
 
-  if (current === "/login") return null;
+  if (current === "/login" || current === "/signup" || current === "/claim") {
+    return null;
+  }
 
   return (
     <nav aria-label="Primary" className="fixed bottom-4 left-4 z-30 md:hidden">

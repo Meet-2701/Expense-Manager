@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
 import { EntryList } from "@/components/entry-list";
 import { AddEntryLink } from "@/components/add-entry-link";
@@ -9,27 +9,31 @@ import {
   cachedTotalsForGroup,
 } from "@/lib/cached-ledger";
 import { formatINR, formatSignedINR } from "@/lib/format";
-import { requireOwner } from "@/lib/auth-guard";
+import { getUserProfile, requireUser } from "@/lib/auth-guard";
 
 export default async function GroupPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requireOwner();
-
+  const session = await requireUser();
   const { id } = await params;
-  const group = await cachedGroupById(id);
+
+  const [user, group] = await Promise.all([
+    getUserProfile(session.userId),
+    cachedGroupById(session.userId, id),
+  ]);
+  if (!user) redirect("/login");
   if (!group) notFound();
 
   const [totals, entries] = await Promise.all([
-    cachedTotalsForGroup(group.id),
-    cachedEntriesForGroup(group.id),
+    cachedTotalsForGroup(session.userId, group.id),
+    cachedEntriesForGroup(session.userId, group.id),
   ]);
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeader user={user} />
 
       <div className="mt-8 flex items-center justify-between gap-4">
         <div className="min-w-0">

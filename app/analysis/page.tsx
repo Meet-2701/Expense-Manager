@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
 import { MonthPicker } from "@/components/month-picker";
 import { CategoryChart } from "@/components/category-chart";
@@ -8,7 +9,7 @@ import {
 } from "@/lib/cached-ledger";
 import { formatINR, formatSignedINR } from "@/lib/format";
 import { currentMonthKey } from "@/lib/clock";
-import { requireOwner } from "@/lib/auth-guard";
+import { getUserProfile, requireUser } from "@/lib/auth-guard";
 
 function Stat({
   label,
@@ -38,10 +39,14 @@ export default async function AnalysisPage({
 }: {
   searchParams: Promise<{ month?: string }>;
 }) {
-  await requireOwner();
-
+  const session = await requireUser();
   const { month } = await searchParams;
-  const all = await cachedMonths();
+
+  const [user, all] = await Promise.all([
+    getUserProfile(session.userId),
+    cachedMonths(session.userId),
+  ]);
+  if (!user) redirect("/login");
 
   const fallback = all.some((item) => item.key === currentMonthKey())
     ? currentMonthKey()
@@ -53,8 +58,8 @@ export default async function AnalysisPage({
       : fallback ?? currentMonthKey();
 
   const [totals, data] = await Promise.all([
-    cachedTotalsFor(selected),
-    cachedCategoryTotals(selected),
+    cachedTotalsFor(session.userId, selected),
+    cachedCategoryTotals(session.userId, selected),
   ]);
   const biggest = data[0];
 
@@ -64,7 +69,7 @@ export default async function AnalysisPage({
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeader user={user} />
 
       <div className="mt-8 flex items-center justify-between gap-4">
         <h1 className="text-[26px] font-semibold tracking-[-0.02em]">
