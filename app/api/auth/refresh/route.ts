@@ -1,14 +1,74 @@
 import { NextResponse, type NextRequest } from "next/server";
 import {
   applyAuthCookies,
+  buildRedirectUrl,
   clearAuthCookies,
   isSameOrigin,
+  safeNextPath,
 } from "@/lib/http-auth";
 import {
   REFRESH_COOKIE,
   refreshAuthSession,
   sessionSecretConfigured,
 } from "@/lib/session";
+
+function isAuthPagePath(path: string): boolean {
+  return (
+    path === "/login" ||
+    path === "/signup" ||
+    path === "/claim" ||
+    path.startsWith("/login?") ||
+    path.startsWith("/signup?") ||
+    path.startsWith("/claim?")
+  );
+}
+
+export async function GET(request: NextRequest) {
+  const secFetchDest = request.headers.get("sec-fetch-dest");
+  if (secFetchDest && secFetchDest !== "document" && secFetchDest !== "empty") {
+    return NextResponse.json(
+      { error: "Forbidden" },
+      { status: 403, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  const safeNext = safeNextPath(request.nextUrl.searchParams.get("next"));
+
+  if (!sessionSecretConfigured()) {
+    return NextResponse.redirect(buildRedirectUrl(request, "/login"), {
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
+
+  const result = await refreshAuthSession(
+    request.cookies.get(REFRESH_COOKIE)?.value,
+  );
+
+  if (result.ok) {
+    const destination = isAuthPagePath(safeNext) ? "/" : safeNext;
+    const res = NextResponse.redirect(buildRedirectUrl(request, destination), {
+      headers: { "Cache-Control": "no-store" },
+    });
+    applyAuthCookies(res, result.accessToken, result.refreshToken);
+    return res;
+  }
+
+  const expiredReason =
+    result.reason === "expired" ||
+    result.reason === "revoked" ||
+    result.reason === "reused";
+  const failDest = isAuthPagePath(safeNext)
+    ? safeNext
+    : expiredReason
+      ? "/login?reason=expired"
+      : "/login";
+
+  const res = NextResponse.redirect(buildRedirectUrl(request, failDest), {
+    headers: { "Cache-Control": "no-store" },
+  });
+  clearAuthCookies(res);
+  return res;
+}
 
 export async function POST(request: NextRequest) {
   if (!isSameOrigin(request)) {

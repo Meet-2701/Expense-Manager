@@ -6,36 +6,62 @@ import {
   accessCookieOptions,
   expiredCookieOptions,
   refreshCookieOptions,
-} from "./session";
+} from "./access-token";
+
+export function getPublicOrigin(request: NextRequest): string {
+  const forwardedHost = request.headers
+    .get("x-forwarded-host")
+    ?.split(",")[0]
+    ?.trim();
+  const host = forwardedHost || request.headers.get("host");
+  if (!host) return request.nextUrl.origin;
+
+  const forwardedProto = request.headers
+    .get("x-forwarded-proto")
+    ?.split(",")[0]
+    ?.trim()
+    ?.replace(/:$/, "");
+  const proto = forwardedProto
+    ? `${forwardedProto}:`
+    : request.nextUrl.protocol;
+
+  try {
+    return new URL(`${proto}//${host}`).origin;
+  } catch {
+    return request.nextUrl.origin;
+  }
+}
+
+export function buildRedirectUrl(
+  request: NextRequest,
+  pathWithSearch: string,
+): URL {
+  return new URL(pathWithSearch, getPublicOrigin(request));
+}
+
+export function safeNextPath(raw: string | null): string {
+  if (!raw) return "/";
+  if (!raw.startsWith("/") || raw.startsWith("//")) return "/";
+  if (raw.includes("\\") || /[\x00-\x1f\x7f]/.test(raw)) return "/";
+  if (raw === "/api/auth" || raw.startsWith("/api/auth/")) return "/";
+
+  try {
+    const parsed = new URL(raw, "https://khata.invalid");
+    if (parsed.origin !== "https://khata.invalid") return "/";
+    return `${parsed.pathname}${parsed.search}`;
+  } catch {
+    return "/";
+  }
+}
 
 export function isSameOrigin(request: NextRequest): boolean {
   const origin = request.headers.get("origin");
   if (origin) {
-    let originUrl: URL;
     try {
-      originUrl = new URL(origin);
+      return new URL(origin).origin === getPublicOrigin(request);
     } catch {
       return false;
     }
-
-    const forwardedHost = request.headers
-      .get("x-forwarded-host")
-      ?.split(",")[0]
-      ?.trim();
-    const expectedHost = forwardedHost || request.headers.get("host");
-    if (!expectedHost || originUrl.host !== expectedHost) {
-      return false;
-    }
-
-    const forwardedProto = request.headers
-      .get("x-forwarded-proto")
-      ?.split(",")[0]
-      ?.trim();
-    const expectedProto = forwardedProto
-      ? `${forwardedProto}:`
-      : request.nextUrl.protocol;
-
-    return originUrl.protocol === expectedProto;
   }
 
   return request.headers.get("sec-fetch-site") === "same-origin";
