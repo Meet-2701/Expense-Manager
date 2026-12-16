@@ -17,6 +17,7 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     inlineCss: true,
+    turbopackFileSystemCacheForDev: false,
   },
   async headers() {
     return [
