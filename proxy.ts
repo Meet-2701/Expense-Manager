@@ -52,7 +52,12 @@ export async function proxy(request: NextRequest) {
     if (AUTH_PAGES.has(pathname)) {
       return NextResponse.redirect(buildRedirectUrl(request, "/"));
     }
-    return NextResponse.next();
+    // Forward the current path so requireUser() can preserve the
+    // destination (e.g. /add) through a refresh redirect instead of
+    // dumping the user at "/" and losing any half-filled form.
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.set("x-khata-path", `${pathname}${search}`);
+    return NextResponse.next({ request: { headers: requestHeaders } });
   }
 
   const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;

@@ -92,26 +92,34 @@ export async function insertEntry(
     return { ok: false, error: "Unauthorized." };
   }
 
-  if (input.categoryId) {
-    if (!isSafeId(input.categoryId)) {
-      return { ok: false, error: "That category no longer exists." };
-    }
-    const exists = await db.category.findUnique({
-      where: { id: input.categoryId },
-      select: { id: true },
-    });
-    if (!exists) return { ok: false, error: "That category no longer exists." };
+  if (input.categoryId && !isSafeId(input.categoryId)) {
+    return { ok: false, error: "That category no longer exists." };
+  }
+  if (input.groupId && !isSafeId(input.groupId)) {
+    return { ok: false, error: "That group no longer exists." };
   }
 
-  if (input.groupId) {
-    if (!isSafeId(input.groupId)) {
-      return { ok: false, error: "That group no longer exists." };
-    }
-    const groupExists = await db.group.findFirst({
-      where: { id: input.groupId, userId, deletedAt: null },
-      select: { id: true },
-    });
-    if (!groupExists) return { ok: false, error: "That group no longer exists." };
+  // Independent existence checks: run concurrently instead of two
+  // sequential Neon round-trips on every save.
+  const [category, group] = await Promise.all([
+    input.categoryId
+      ? db.category.findUnique({
+          where: { id: input.categoryId },
+          select: { id: true },
+        })
+      : Promise.resolve(null),
+    input.groupId
+      ? db.group.findFirst({
+          where: { id: input.groupId, userId, deletedAt: null },
+          select: { id: true },
+        })
+      : Promise.resolve(null),
+  ]);
+  if (input.categoryId && !category) {
+    return { ok: false, error: "That category no longer exists." };
+  }
+  if (input.groupId && !group) {
+    return { ok: false, error: "That group no longer exists." };
   }
 
   const entry = await db.entry.create({
@@ -162,26 +170,32 @@ export async function updateEntryById(
     return { ok: false, error: "That entry no longer exists." };
   }
 
-  if (input.categoryId) {
-    if (!isSafeId(input.categoryId)) {
-      return { ok: false, error: "That category no longer exists." };
-    }
-    const exists = await db.category.findUnique({
-      where: { id: input.categoryId },
-      select: { id: true },
-    });
-    if (!exists) return { ok: false, error: "That category no longer exists." };
+  if (input.categoryId && !isSafeId(input.categoryId)) {
+    return { ok: false, error: "That category no longer exists." };
+  }
+  if (input.groupId && !isSafeId(input.groupId)) {
+    return { ok: false, error: "That group no longer exists." };
   }
 
-  if (input.groupId) {
-    if (!isSafeId(input.groupId)) {
-      return { ok: false, error: "That group no longer exists." };
-    }
-    const groupExists = await db.group.findFirst({
-      where: { id: input.groupId, userId, deletedAt: null },
-      select: { id: true },
-    });
-    if (!groupExists) return { ok: false, error: "That group no longer exists." };
+  const [category, group] = await Promise.all([
+    input.categoryId
+      ? db.category.findUnique({
+          where: { id: input.categoryId },
+          select: { id: true },
+        })
+      : Promise.resolve(null),
+    input.groupId
+      ? db.group.findFirst({
+          where: { id: input.groupId, userId, deletedAt: null },
+          select: { id: true },
+        })
+      : Promise.resolve(null),
+  ]);
+  if (input.categoryId && !category) {
+    return { ok: false, error: "That category no longer exists." };
+  }
+  if (input.groupId && !group) {
+    return { ok: false, error: "That group no longer exists." };
   }
 
   const updated = await db.entry.updateMany({

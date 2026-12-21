@@ -7,7 +7,6 @@ export const LEGACY_SESSION_COOKIE = "khata_session";
 
 export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60; // 15 minutes
 export const REFRESH_INACTIVITY_TTL_SECONDS = 7 * 24 * 60 * 60; // 7 days
-export const REFRESH_GRACE_WINDOW_MS = 10_000; // 10s for concurrent requests
 export const REFRESH_TOKEN_PATTERN = /^[A-Za-z0-9_-]{32,128}$/;
 
 const ISSUER = "khata";

@@ -61,6 +61,15 @@ export default async function LoginPage({
           </p>
         ) : null}
 
+        {reason === "revoked" ? (
+          <p
+            role="status"
+            className="mt-4 rounded-xl bg-give-wash px-3.5 py-2.5 text-[13px] text-give"
+          >
+            You&apos;ve been signed out. Sign in again.
+          </p>
+        ) : null}
+
         {configured ? (
           <>
             <LoginForm />
