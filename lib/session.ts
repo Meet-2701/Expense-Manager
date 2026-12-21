@@ -1,6 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
 import {
-  REFRESH_GRACE_WINDOW_MS,
   REFRESH_INACTIVITY_TTL_SECONDS,
   createAccessToken,
   isRefreshTokenFormat,
@@ -169,12 +168,14 @@ export async function refreshAuthSession(
       };
     }
 
-    // Lost a concurrent rotation race; check if we are within the 10s grace window.
+    // Lost a concurrent rotation race: the winner just rotated our token
+    // to previousTokenHash. That is a benign duplicate (prefetch +
+    // navigation racing a slow cold start), not theft — issue a fresh
+    // access token without revoking the session.
     const latest = await db.refreshSession.findUnique({
       where: { id: session.id },
       select: {
         previousTokenHash: true,
-        rotatedAt: true,
         revokedAt: true,
         expiresAt: true,
       },
@@ -184,9 +185,7 @@ export async function refreshAuthSession(
       latest &&
       latest.revokedAt === null &&
       latest.expiresAt > now &&
-      latest.previousTokenHash === incomingHash &&
-      latest.rotatedAt !== null &&
-      now.getTime() - latest.rotatedAt.getTime() <= REFRESH_GRACE_WINDOW_MS
+      latest.previousTokenHash === incomingHash
     ) {
       const accessToken = await createAccessToken({
         userId: session.user.id,
@@ -209,33 +208,38 @@ export async function refreshAuthSession(
     return { ok: false, reason: "revoked" };
   }
 
-  // Incoming token matched previousTokenHash.
-  if (
-    session.rotatedAt !== null &&
-    now.getTime() - session.rotatedAt.getTime() <= REFRESH_GRACE_WINDOW_MS
-  ) {
-    // Benign concurrent browser request (e.g. parallel prefetch/navigation).
-    const accessToken = await createAccessToken({
-      userId: session.user.id,
-      sessionId: session.id,
-      role: session.user.role,
-    });
-    return {
-      ok: true,
-      accessToken,
-      refreshToken: null,
-      userId: session.user.id,
-      role: session.user.role,
-      sessionId: session.id,
-    };
-  }
-
-  // Reuse of a rotated token outside the grace window indicates theft -> revoke.
+  // Incoming token matched previousTokenHash: a request that started
+  // before the last rotation but landed after it (parallel prefetch,
+  // a second tab, a slow Neon cold start). Presenting the immediately
+  // previous token is benign at any age while the session is live —
+  // revoking here logged active users out mid-entry with a spurious
+  // "7 days of inactivity" message. Slide the inactivity expiry and
+  // issue a fresh access token; the current refresh token is untouched.
   await db.refreshSession.updateMany({
-    where: { id: session.id, revokedAt: null },
-    data: { revokedAt: now },
+    where: {
+      id: session.id,
+      previousTokenHash: incomingHash,
+      revokedAt: null,
+      expiresAt: { gt: now },
+    },
+    data: {
+      lastActivityAt: now,
+      expiresAt: new Date(now.getTime() + REFRESH_INACTIVITY_TTL_SECONDS * 1000),
+    },
   });
-  return { ok: false, reason: "reused" };
+  const accessToken = await createAccessToken({
+    userId: session.user.id,
+    sessionId: session.id,
+    role: session.user.role,
+  });
+  return {
+    ok: true,
+    accessToken,
+    refreshToken: null,
+    userId: session.user.id,
+    role: session.user.role,
+    sessionId: session.id,
+  };
 }
 
 export async function revokeSessionById(

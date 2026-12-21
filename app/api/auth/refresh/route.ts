@@ -53,15 +53,15 @@ export async function GET(request: NextRequest) {
     return res;
   }
 
-  const expiredReason =
-    result.reason === "expired" ||
-    result.reason === "revoked" ||
-    result.reason === "reused";
+  // Only a genuine DB expiry means "7 days inactive"; revoked/reused
+  // sessions get the generic signed-out message instead.
   const failDest = isAuthPagePath(safeNext)
     ? safeNext
-    : expiredReason
+    : result.reason === "expired"
       ? "/login?reason=expired"
-      : "/login";
+      : result.reason === "revoked" || result.reason === "reused"
+        ? "/login?reason=revoked"
+        : "/login";
 
   const res = NextResponse.redirect(buildRedirectUrl(request, failDest), {
     headers: { "Cache-Control": "no-store" },

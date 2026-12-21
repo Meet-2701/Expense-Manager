@@ -68,6 +68,16 @@ export function EntryForm({
     }
   };
 
+  // Enter in the note field must not implicitly submit the form (a bare
+  // text input inside <form> submits on Enter once Save is enabled, saving
+  // with the still-default today date). Move focus to the date trigger.
+  const handleNoteKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      document.getElementById("entry-date")?.focus();
+    }
+  };
+
   const numeric = Number(amount);
   const valid = Number.isFinite(numeric) && numeric > 0;
   const wantsCategory = direction === "give";
@@ -161,6 +171,7 @@ export function EntryForm({
           type="text"
           value={note}
           onChange={(event) => setNote(event.target.value)}
+          onKeyDown={handleNoteKeyDown}
           maxLength={500}
           placeholder="What was it for?"
           className="glass-input mt-1 h-10 w-full rounded-xl px-3 text-[14px] outline-none placeholder:text-muted/60 focus:border-accent focus:ring-2 focus:ring-accent/20"
@@ -169,7 +180,13 @@ export function EntryForm({
 
       <div className="mt-3">
         <span className="mb-1 block text-[12px] text-muted">Date</span>
-        <DatePicker name="date" value={date} onChange={setDate} today={today} />
+        <DatePicker
+          name="date"
+          triggerId="entry-date"
+          value={date}
+          onChange={setDate}
+          today={today}
+        />
       </div>
 
       {groups.length > 0 ? (

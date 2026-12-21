@@ -1,5 +1,5 @@
 import { unstable_cache } from "next/cache";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import {
@@ -16,6 +16,7 @@ import {
   type UserRole,
 } from "./access-token";
 import { db } from "./db";
+import { safeNextPath } from "./http-auth";
 import { refreshAuthSession } from "./session";
 import { isSafeId } from "./validation";
 
@@ -54,7 +55,8 @@ export async function requireUser(): Promise<AccessTokenPayload> {
 
   const rawRefresh = (await cookies()).get(REFRESH_COOKIE)?.value;
   if (isRefreshTokenFormat(rawRefresh)) {
-    redirect("/api/auth/refresh?next=%2F");
+    const next = safeNextPath((await headers()).get("x-khata-path"));
+    redirect(`/api/auth/refresh?next=${encodeURIComponent(next)}`);
   }
   redirect("/login");
 }
@@ -97,11 +99,15 @@ export async function requireUserForAction(): Promise<AccessTokenPayload> {
     store.set(REFRESH_COOKIE, "", expired);
     store.set(LEGACY_SESSION_COOKIE, "", expired);
 
-    const expiredReason =
-      refreshed.reason === "expired" ||
-      refreshed.reason === "revoked" ||
-      refreshed.reason === "reused";
-    redirect(expiredReason ? "/login?reason=expired" : "/login");
+    // Only a genuine DB expiry means "7 days inactive"; revoked/reused
+    // sessions get the generic signed-out message instead.
+    if (refreshed.reason === "expired") {
+      redirect("/login?reason=expired");
+    }
+    if (refreshed.reason === "revoked" || refreshed.reason === "reused") {
+      redirect("/login?reason=revoked");
+    }
+    redirect("/login");
   }
 
   redirect("/login");

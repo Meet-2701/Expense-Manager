@@ -38,25 +38,27 @@ function formatDisplay(value: string): string {
 
 export function DatePicker({
   name,
+  triggerId,
   value,
   onChange,
   today,
 }: {
   name: string;
+  triggerId?: string;
   value: string;
   onChange: (next: string) => void;
   today: string;
 }) {
   const [open, setOpen] = useState(false);
-  const initial = useMemo(() => parseYMD(value), [value]);
-  const [viewYear, setViewYear] = useState(initial.year);
-  const [viewMonth, setViewMonth] = useState(initial.month);
+  const [view, setView] = useState<{ year: number; month: number }>(() =>
+    parseYMD(value),
+  );
+  const { year: viewYear, month: viewMonth } = view;
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const parsed = parseYMD(value);
-    setViewYear(parsed.year);
-    setViewMonth(parsed.month);
+    setView({ year: parsed.year, month: parsed.month });
   }, [value]);
 
   useEffect(() => {
@@ -87,21 +89,15 @@ export function DatePicker({
   }, [viewYear, viewMonth]);
 
   function prevMonth() {
-    if (viewMonth === 0) {
-      setViewYear((y) => y - 1);
-      setViewMonth(11);
-    } else {
-      setViewMonth((m) => m - 1);
-    }
+    setView((v) =>
+      v.month === 0 ? { year: v.year - 1, month: 11 } : { ...v, month: v.month - 1 },
+    );
   }
 
   function nextMonth() {
-    if (viewMonth === 11) {
-      setViewYear((y) => y + 1);
-      setViewMonth(0);
-    } else {
-      setViewMonth((m) => m + 1);
-    }
+    setView((v) =>
+      v.month === 11 ? { year: v.year + 1, month: 0 } : { ...v, month: v.month + 1 },
+    );
   }
 
   function selectDay(day: number) {
@@ -114,6 +110,7 @@ export function DatePicker({
       <input type="hidden" name={name} value={value} />
 
       <button
+        id={triggerId}
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
