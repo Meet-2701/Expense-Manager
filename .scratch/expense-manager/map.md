@@ -40,6 +40,7 @@ Ticket resolutions:
 - [Schema and migrations](./issues/06-schema-and-migrations.md): `categories` + `entries`, paise integers, `date` as a calendar date, soft delete, migration applied to Neon.
 - [Provisioning](./issues/07-provision-infrastructure.md): Neon linked and seeded, git pushed to GitHub, passcode set locally; Vercel remains with the user.
 - [Multi-user auth](./issues/10-multi-user-auth.md): Per-user email/password accounts (15-member cap), rotating access/refresh tokens with 7-day inactivity expiry, owner claim flow, and tenant-isolated queries/cache.
+- [Change password](./issues/12-change-password.md): Clickable user name in header menu opens a change-password dialog; verifies current password via scrypt, revokes other devices' sessions, mints a fresh session for the current browser.
 
 ## Build progress
 

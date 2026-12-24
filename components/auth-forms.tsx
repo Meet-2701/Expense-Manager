@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, type Ref } from "react";
 import {
   claimOwner,
   login,
@@ -12,18 +12,20 @@ import { Button } from "@/components/ui/button";
 const inputClass =
   "glass-input mt-1 h-12 w-full rounded-xl px-3.5 text-[15px] outline-none placeholder:text-muted/60 focus:border-accent focus:ring-2 focus:ring-accent/20";
 
-function PasswordField({
+export function PasswordField({
   label,
   name,
   autoComplete,
   placeholder,
   autoFocus = false,
+  inputRef,
 }: {
   label: string;
   name: string;
   autoComplete: string;
   placeholder: string;
   autoFocus?: boolean;
+  inputRef?: Ref<HTMLInputElement>;
 }) {
   const [visible, setVisible] = useState(false);
 
@@ -32,6 +34,7 @@ function PasswordField({
       <span className="text-[12px] text-muted">{label}</span>
       <span className="relative mt-1 block">
         <input
+          ref={inputRef}
           name={name}
           type={visible ? "text" : "password"}
           autoComplete={autoComplete}

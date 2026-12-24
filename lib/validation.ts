@@ -176,3 +176,39 @@ export function parseClaimForm(formData: FormData): ValidationResult<{
     },
   };
 }
+
+export function parseChangePasswordForm(formData: FormData): ValidationResult<{
+  currentPassword: string;
+  newPassword: string;
+}> {
+  const currentPassword = readString(formData, "currentPassword");
+  if (!currentPassword) {
+    return { ok: false, error: "Enter your current password." };
+  }
+  if (currentPassword.length > MAX_PASSWORD_LENGTH) {
+    return { ok: false, error: "Current password is incorrect." };
+  }
+
+  const newPassword = validateNewPassword(
+    readString(formData, "newPassword"),
+    readString(formData, "confirmPassword"),
+  );
+  if (!newPassword.ok) return newPassword;
+
+  if (
+    currentPassword.normalize("NFKC") === newPassword.value.normalize("NFKC")
+  ) {
+    return {
+      ok: false,
+      error: "New password must be different from your current password.",
+    };
+  }
+
+  return {
+    ok: true,
+    value: {
+      currentPassword,
+      newPassword: newPassword.value,
+    },
+  };
+}

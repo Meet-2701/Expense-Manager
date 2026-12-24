@@ -7,7 +7,7 @@ import {
   verifyPasscodeHash,
   verifyPasswordHash,
 } from "./passcode";
-import { getMaxMembers, normalizeEmail } from "./validation";
+import { getMaxMembers, isSafeId, normalizeEmail } from "./validation";
 
 export const OWNER_USER_ID = "owner";
 
@@ -211,4 +211,74 @@ export async function claimOwnerAccount({
     }
     throw error;
   }
+}
+
+export async function changeUserPassword({
+  userId,
+  currentPassword,
+  newPassword,
+}: {
+  userId: string;
+  currentPassword: string;
+  newPassword: string;
+}): Promise<
+  | { ok: true }
+  | { ok: false; code: "INVALID_CURRENT" | "UNAVAILABLE"; error: string }
+> {
+  if (!isSafeId(userId)) {
+    return { ok: false, code: "UNAVAILABLE", error: "Account not found." };
+  }
+
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: { id: true, passwordHash: true },
+  });
+
+  const valid = await verifyPasswordHash(
+    currentPassword,
+    user?.passwordHash ?? DUMMY_PASSWORD_HASH,
+  );
+
+  if (!user || !user.passwordHash) {
+    return {
+      ok: false,
+      code: "UNAVAILABLE",
+      error: "Password cannot be changed for this account.",
+    };
+  }
+
+  if (!valid) {
+    return {
+      ok: false,
+      code: "INVALID_CURRENT",
+      error: "Current password is incorrect.",
+    };
+  }
+
+  // Hash outside the transaction so we never hold a DB transaction during scrypt CPU work.
+  const nextHash = await hashPassword(newPassword);
+
+  const updated = await db.$transaction(async (tx) => {
+    const res = await tx.user.updateMany({
+      where: { id: user.id, passwordHash: user.passwordHash },
+      data: { passwordHash: nextHash },
+    });
+    if (res.count !== 1) return false;
+
+    await tx.refreshSession.updateMany({
+      where: { userId: user.id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    return true;
+  });
+
+  if (!updated) {
+    return {
+      ok: false,
+      code: "INVALID_CURRENT",
+      error: "Password was recently changed. Please try again.",
+    };
+  }
+
+  return { ok: true };
 }
