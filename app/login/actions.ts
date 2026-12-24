@@ -5,10 +5,11 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   authenticateUser,
+  changeUserPassword,
   claimOwnerAccount,
   registerMember,
 } from "@/lib/auth";
-import { getSession } from "@/lib/auth-guard";
+import { getSession, requireUserForAction } from "@/lib/auth-guard";
 import { passcodeConfigured } from "@/lib/passcode";
 import {
   clearRateLimit,
@@ -31,12 +32,18 @@ import {
   sessionSecretConfigured,
 } from "@/lib/session";
 import {
+  parseChangePasswordForm,
   parseClaimForm,
   parseLoginForm,
   parseSignupForm,
 } from "@/lib/validation";
 
 export type AuthFormState = { error?: string } | null;
+
+export type ChangePasswordFormState =
+  | { ok: true }
+  | { ok: false; error: string }
+  | null;
 
 const LOGIN_WINDOW_MS = 10 * 60 * 1000;
 const LOGIN_IP_LIMIT = 15;
@@ -47,6 +54,10 @@ const SIGNUP_IP_LIMIT = 5;
 
 const CLAIM_WINDOW_MS = 15 * 60 * 1000;
 const CLAIM_IP_LIMIT = 5;
+
+const CHANGE_PASSWORD_WINDOW_MS = 15 * 60 * 1000;
+const CHANGE_PASSWORD_IP_LIMIT = 15;
+const CHANGE_PASSWORD_USER_LIMIT = 5;
 
 async function setSessionCookies(accessToken: string, refreshToken: string) {
   const store = await cookies();
@@ -210,4 +221,61 @@ export async function logoutAllDevices() {
 
   await clearSessionCookies();
   redirect("/login");
+}
+
+export async function changePassword(
+  _previous: ChangePasswordFormState,
+  formData: FormData,
+): Promise<ChangePasswordFormState> {
+  const session = await requireUserForAction();
+
+  const headerList = await headers();
+  const clientIp = getClientIp(headerList);
+  const ipKey = hashRateLimitKey("change-password:ip", clientIp);
+  const userKey = hashRateLimitKey("change-password:user", session.userId);
+
+  const [ipLimited, userLimited] = await Promise.all([
+    isRateLimited(ipKey, CHANGE_PASSWORD_IP_LIMIT, CHANGE_PASSWORD_WINDOW_MS),
+    isRateLimited(userKey, CHANGE_PASSWORD_USER_LIMIT, CHANGE_PASSWORD_WINDOW_MS),
+  ]);
+  if (ipLimited || userLimited) {
+    return {
+      ok: false,
+      error: "Too many password attempts. Wait 15 minutes and try again.",
+    };
+  }
+
+  const parsed = parseChangePasswordForm(formData);
+  if (!parsed.ok) {
+    return { ok: false, error: parsed.error };
+  }
+
+  const changed = await changeUserPassword({
+    userId: session.userId,
+    currentPassword: parsed.value.currentPassword,
+    newPassword: parsed.value.newPassword,
+  });
+
+  if (!changed.ok) {
+    if (changed.code === "INVALID_CURRENT") {
+      await Promise.all([
+        recordRateLimitFailure(ipKey, CHANGE_PASSWORD_WINDOW_MS),
+        recordRateLimitFailure(userKey, CHANGE_PASSWORD_WINDOW_MS),
+      ]);
+    }
+    return { ok: false, error: changed.error };
+  }
+
+  await clearRateLimit(userKey);
+
+  // Mint a fresh session for this browser so the user stays signed in while
+  // all prior refresh sessions (other devices) remain revoked.
+  const freshSession = await createAuthSession(
+    session.userId,
+    session.role,
+    headerList.get("user-agent"),
+  );
+  await setSessionCookies(freshSession.accessToken, freshSession.refreshToken);
+
+  return { ok: true };
 }
