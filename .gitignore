@@ -25,14 +25,12 @@ Thumbs.db
 
 # tool/agent scratch dirs (top-level only)
 /.*/
+!/.agents/
 !/.scratch/
 !/.github/
 
-# local tool data
-/data/
-
 # prisma generated client
-/lib/generated/
+/src/lib/generated/
 
 # typescript build info
 *.tsbuildinfo

@@ -1,6 +1,6 @@
 import dotenv from "dotenv";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "../lib/generated/prisma/client";
+import { PrismaClient } from "../src/lib/generated/prisma/client";
 
 dotenv.config({ path: [".env.local", ".env"], quiet: true });
 
