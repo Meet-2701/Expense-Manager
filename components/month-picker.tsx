@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { monthLabel } from "@/lib/format";
 
 export function MonthPicker({
@@ -13,13 +13,9 @@ export function MonthPicker({
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [optimisticValue, setOptimisticValue] = useState(value);
+  const [optimisticValue, setOptimisticValue] = useOptimistic(value);
   const [isPending, startTransition] = useTransition();
   const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setOptimisticValue(value);
-  }, [value]);
 
   useEffect(() => {
     if (!open) return;
@@ -46,8 +42,8 @@ export function MonthPicker({
   function selectMonth(month: string) {
     setOpen(false);
     if (month !== optimisticValue) {
-      setOptimisticValue(month);
       startTransition(() => {
+        setOptimisticValue(month);
         router.push(`/analysis?month=${month}`);
       });
     }

@@ -12,7 +12,7 @@ A working, deployed v1 of a personal expense ledger, used from phone and desktop
 - **Locked stack**: Next 16.5.x App Router (Turbopack, async `params`, `proxy.ts`), Neon Postgres, Prisma 7.10.1 pinned + `@prisma/adapter-pg`, multi-user email/password + access/refresh cookie auth (`jose` + Neon `refresh_sessions`), Recharts v3 via shadcn/ui charts, Tailwind. Rationale: [ADR 0001](../../docs/adr/0001-stack.md) · [ADR 0002](../../docs/adr/0002-multi-user-auth.md).
 - **No file uploads in v1** — receipt attachments were dropped on 2026-12-08. So no Blob/storage dependency, and the 4.5 MB function limit is irrelevant for now.
 - **Research already gathered — do not re-run**: [stack facts](./research/stack-facts.md) · [chart library](./research/chart-library.md).
-- **Branching**: `feat/<slug>` per feature → `dev` → `main`. See [AGENTS.md](../../AGENTS.md).
+- **Branching**: work-related, human-readable branches (e.g. `feat/<slug>` or `fix/<slug>` such as `feat/setup-eslint`) cut from `dev` → `dev` → `main`. See [AGENTS.md](../../AGENTS.md).
 - **Execution override**: this map carries execution. Decision tickets resolve first; once the route is clear, build slices become `task` tickets and are worked in order.
 - **Working rules**: one ticket per session (research excepted), claim before working, record the answer on the ticket, append one line to Decisions so far.
 
@@ -41,6 +41,7 @@ Ticket resolutions:
 - [Provisioning](./issues/07-provision-infrastructure.md): Neon linked and seeded, git pushed to GitHub, passcode set locally; Vercel remains with the user.
 - [Multi-user auth](./issues/10-multi-user-auth.md): Per-user email/password accounts (15-member cap), rotating access/refresh tokens with 7-day inactivity expiry, owner claim flow, and tenant-isolated queries/cache.
 - [Change password](./issues/12-change-password.md): Clickable user name in header menu opens a change-password dialog; verifies current password via scrypt, revokes other devices' sessions, mints a fresh session for the current browser.
+- [Setup ESLint](./issues/13-setup-eslint.md): Configured Next.js 16 flat ESLint (`eslint@^9.39.5`, `eslint-config-next@16.5.1`), added `npm run lint`, resolved all 7 errors and 1 warning without `eslint-disable`, and recorded human-readable branch naming rules.
 
 ## Build progress
 

@@ -50,16 +50,22 @@ export function DatePicker({
   today: string;
 }) {
   const [open, setOpen] = useState(false);
-  const [view, setView] = useState<{ year: number; month: number }>(() =>
-    parseYMD(value),
-  );
-  const { year: viewYear, month: viewMonth } = view;
+  const [browsedView, setBrowsedView] = useState<{
+    forValue: string;
+    year: number;
+    month: number;
+  } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  const activeView = useMemo(() => {
+    if (browsedView && browsedView.forValue === value) {
+      return { year: browsedView.year, month: browsedView.month };
+    }
     const parsed = parseYMD(value);
-    setView({ year: parsed.year, month: parsed.month });
-  }, [value]);
+    return { year: parsed.year, month: parsed.month };
+  }, [browsedView, value]);
+
+  const { year: viewYear, month: viewMonth } = activeView;
 
   useEffect(() => {
     if (!open) return;
@@ -89,19 +95,24 @@ export function DatePicker({
   }, [viewYear, viewMonth]);
 
   function prevMonth() {
-    setView((v) =>
-      v.month === 0 ? { year: v.year - 1, month: 11 } : { ...v, month: v.month - 1 },
+    setBrowsedView(
+      viewMonth === 0
+        ? { forValue: value, year: viewYear - 1, month: 11 }
+        : { forValue: value, year: viewYear, month: viewMonth - 1 },
     );
   }
 
   function nextMonth() {
-    setView((v) =>
-      v.month === 11 ? { year: v.year + 1, month: 0 } : { ...v, month: v.month + 1 },
+    setBrowsedView(
+      viewMonth === 11
+        ? { forValue: value, year: viewYear + 1, month: 0 }
+        : { forValue: value, year: viewYear, month: viewMonth + 1 },
     );
   }
 
   function selectDay(day: number) {
     onChange(toYMD(viewYear, viewMonth, day));
+    setBrowsedView(null);
     setOpen(false);
   }
 
@@ -234,6 +245,7 @@ export function DatePicker({
               type="button"
               onClick={() => {
                 onChange(today);
+                setBrowsedView(null);
                 setOpen(false);
               }}
               className="rounded-lg px-2.5 py-1 text-[12px] font-medium text-accent transition-colors hover:bg-rule/40"
