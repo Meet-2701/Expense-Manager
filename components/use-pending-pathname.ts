@@ -1,18 +1,23 @@
 ﻿"use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 export function usePendingPathname() {
   const pathname = usePathname();
-  const [pendingHref, setPendingHref] = useState<string | null>(null);
+  const [state, setState] = useState<{
+    pathname: string;
+    pendingHref: string | null;
+  }>({ pathname, pendingHref: null });
 
-  useEffect(() => {
-    setPendingHref(null);
-  }, [pathname]);
+  if (state.pathname !== pathname) {
+    setState({ pathname, pendingHref: null });
+  }
+
+  const pendingHref = state.pathname === pathname ? state.pendingHref : null;
 
   return {
     current: pendingHref ?? pathname,
-    navigate: (href: string) => setPendingHref(href),
+    navigate: (href: string) => setState({ pathname, pendingHref: href }),
   };
 }

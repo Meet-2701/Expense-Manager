@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { forwardRef, type HTMLAttributes } from "react";
+import type { HTMLAttributes } from "react";
 
 export function Skeleton({
   className = "",

@@ -46,7 +46,6 @@ export function EntryList({
 
   useEffect(() => {
     if (!toast) return;
-    setSeconds(UNDO_SECONDS);
 
     const tick = setInterval(() => {
       setSeconds((value) => Math.max(0, value - 1));
@@ -64,6 +63,7 @@ export function EntryList({
     const entry = confirmTarget;
     const label = entry.note || entry.categoryName || "Entry";
     setConfirmTarget(null);
+    setSeconds(UNDO_SECONDS);
     setToast({ entry, label });
     setIsPending(true);
     startTransition(async () => {
