@@ -8,7 +8,7 @@ The app is a quiet ledger. One person, one screen, an amount that matters. Every
 
 ## Colour
 
-Six tokens, defined in `app/globals.css` under `@theme`, overridden under `html.dark`.
+Six tokens, defined in `src/app/globals.css` under `@theme`, overridden under `html.dark`.
 
 | Token | Light | Dark | Role |
 | --- | --- | --- | --- |

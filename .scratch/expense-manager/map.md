@@ -6,7 +6,7 @@ A working, deployed v1 of a personal expense ledger, used from phone and desktop
 
 ## Notes
 
-- **Domain**: personal finance / expense ledger. One user, India (IST). Currency ₹ INR, dates `dd MMM yyyy`. See [GLOSSARY.md](../../GLOSSARY.md).
+- **Domain**: personal finance / expense ledger. One user, India (IST). Currency ₹ INR, dates `dd MMM yyyy`. See [GLOSSARY.md](../../docs/GLOSSARY.md).
 - **Repo state**: initialised and committed (`main`, `dev`, feature branches). Neon project linked; schema migrated and seeded.
 - **Skills every session should consult**: `frontend-design` for any visual work; `grilling` + `domain-modeling` for decision tickets; `research` for research tickets.
 - **Locked stack**: Next 16.5.x App Router (Turbopack, async `params`, `proxy.ts`), Neon Postgres, Prisma 7.10.1 pinned + `@prisma/adapter-pg`, multi-user email/password + access/refresh cookie auth (`jose` + Neon `refresh_sessions`), Recharts v3 via shadcn/ui charts, Tailwind. Rationale: [ADR 0001](../../docs/adr/0001-stack.md) · [ADR 0002](../../docs/adr/0002-multi-user-auth.md).
@@ -36,12 +36,13 @@ Ticket resolutions:
 - [Month balance semantics](./issues/02-month-balance.md): month-scoped nets only, no running balance, no opening balance, no hiding; newest first.
 - [Analysis view scope](./issues/03-analytics-scope.md): category breakdown per Month only; no trend, no budget; presets + custom categories.
 - [Delivery target](./issues/04-delivery-target.md): responsive web + PWA manifest, no offline; app-like mobile shell.
-- [Design direction](./issues/05-design-direction.md): ledger page, not dashboard cards; tokens in [DESIGN.md](../../DESIGN.md).
+- [Design direction](./issues/05-design-direction.md): ledger page, not dashboard cards; tokens in [DESIGN.md](../../docs/DESIGN.md).
 - [Schema and migrations](./issues/06-schema-and-migrations.md): `categories` + `entries`, paise integers, `date` as a calendar date, soft delete, migration applied to Neon.
 - [Provisioning](./issues/07-provision-infrastructure.md): Neon linked and seeded, git pushed to GitHub, passcode set locally; Vercel remains with the user.
 - [Multi-user auth](./issues/10-multi-user-auth.md): Per-user email/password accounts (15-member cap), rotating access/refresh tokens with 7-day inactivity expiry, owner claim flow, and tenant-isolated queries/cache.
 - [Change password](./issues/12-change-password.md): Clickable user name in header menu opens a change-password dialog; verifies current password via scrypt, revokes other devices' sessions, mints a fresh session for the current browser.
 - [Setup ESLint](./issues/13-setup-eslint.md): Configured Next.js 16 flat ESLint (`eslint@^9.39.5`, `eslint-config-next@16.5.1`), added `npm run lint`, resolved all 7 errors and 1 warning without `eslint-disable`, and recorded human-readable branch naming rules.
+- [Clean folder structure](./issues/14-clean-folder-structure.md): Removed 51 redundant skill-junction wrapper directories (49 agent dot-folders + `data/` + `skills/`) and `skills-lock.json`, tracked canonical `.agents/skills/frontend-design/` in git, moved app source into `src/` (`src/app`, `src/components`, `src/lib`, `src/proxy.ts`), consolidated `DESIGN.md`/`GLOSSARY.md` into `docs/`, and added `README.md`.
 
 ## Build progress
 

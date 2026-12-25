@@ -18,7 +18,7 @@ if (!process.env.AUTH_SECRET || process.env.AUTH_SECRET.length < 32) {
   process.env.AUTH_SECRET = "e2e-test-secret-must-be-at-least-32-characters-long";
 }
 
-const { db } = await import("../lib/db.ts");
+const { db } = await import("../src/lib/db.ts");
 const {
   parseEntryForm,
   insertEntry,
@@ -27,7 +27,7 @@ const {
   restoreEntryById,
   insertGroup,
   softDeleteGroupById,
-} = await import("../lib/entries.ts");
+} = await import("../src/lib/entries.ts");
 const {
   entriesForMonth,
   entriesForGroup,
@@ -38,36 +38,36 @@ const {
   totalsFor,
   totalsForGroup,
   categoryTotals,
-} = await import("../lib/ledger.ts");
+} = await import("../src/lib/ledger.ts");
 const { hashPasscode, verifyPasscodeHash, passcodeConfigured } = await import(
-  "../lib/passcode.ts"
+  "../src/lib/passcode.ts"
 );
 const {
   isSafeId,
   parseLoginForm,
   parseSignupForm,
   parseClaimForm,
-} = await import("../lib/validation.ts");
+} = await import("../src/lib/validation.ts");
 const {
   registerMember,
   authenticateUser,
   claimOwnerAccount,
   OWNER_USER_ID,
-} = await import("../lib/auth.ts");
+} = await import("../src/lib/auth.ts");
 const {
   createAuthSession,
   verifyAccessToken,
   refreshAuthSession,
   revokeSessionById,
   hashRefreshToken,
-} = await import("../lib/session.ts");
+} = await import("../src/lib/session.ts");
 const {
   hashRateLimitKey,
   isRateLimited,
   recordRateLimitFailure,
   clearRateLimit,
-} = await import("../lib/rate-limit.ts");
-const { todayIST, currentMonthKey } = await import("../lib/clock.ts");
+} = await import("../src/lib/rate-limit.ts");
+const { todayIST, currentMonthKey } = await import("../src/lib/clock.ts");
 
 let failed = 0;
 
