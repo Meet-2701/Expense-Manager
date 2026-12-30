@@ -9,7 +9,7 @@
  */
 import { createInterface } from "node:readline";
 import { randomBytes } from "node:crypto";
-import { hashPasscode } from "../lib/passcode.ts";
+import { hashPasscode } from "../src/lib/passcode.ts";
 
 function askHidden(question) {
   return new Promise((resolve) => {
