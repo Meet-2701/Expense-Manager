@@ -3,13 +3,9 @@ import type { UserRole } from "./generated/prisma/enums";
 import {
   DUMMY_PASSWORD_HASH,
   hashPassword,
-  passcodeConfigured,
-  verifyPasscodeHash,
   verifyPasswordHash,
-} from "./passcode";
+} from "./password";
 import { getMaxMembers, isSafeId, normalizeEmail } from "./validation";
-
-export const OWNER_USER_ID = "owner";
 
 function isUniqueConstraintError(error: unknown): boolean {
   return (
@@ -18,15 +14,6 @@ function isUniqueConstraintError(error: unknown): boolean {
     "code" in error &&
     (error as { code: unknown }).code === "P2002"
   );
-}
-
-export async function isOwnerUnclaimed(): Promise<boolean> {
-  if (!passcodeConfigured()) return false;
-  const owner = await db.user.findUnique({
-    where: { id: OWNER_USER_ID },
-    select: { role: true, passwordHash: true },
-  });
-  return Boolean(owner && owner.role === "owner" && owner.passwordHash === null);
 }
 
 export async function getMemberCapacity(
@@ -137,80 +124,6 @@ export async function authenticateUser({
   }
 
   return { ok: true, user: { id: user.id, role: user.role } };
-}
-
-export async function claimOwnerAccount({
-  passcode,
-  name,
-  email,
-  password,
-}: {
-  passcode: string;
-  name: string;
-  email: string;
-  password: string;
-}): Promise<{ ok: true; userId: string } | { ok: false; error: string }> {
-  if (!passcodeConfigured()) {
-    return { ok: false, error: "Legacy passcode is not configured on this server." };
-  }
-
-  const passcodeValid = await verifyPasscodeHash(
-    passcode,
-    process.env.PASSCODE_HASH,
-  );
-  if (!passcodeValid) {
-    return { ok: false, error: "That passcode is not right." };
-  }
-
-  const normalizedEmail = normalizeEmail(email);
-  const passwordHash = await hashPassword(password);
-
-  try {
-    return await db.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('khata_owner_claim'))`;
-
-      const taken = await tx.user.findUnique({
-        where: { email: normalizedEmail },
-        select: { id: true },
-      });
-      if (taken && taken.id !== OWNER_USER_ID) {
-        return {
-          ok: false as const,
-          error: "An account with this email already exists.",
-        };
-      }
-
-      const claimed = await tx.user.updateMany({
-        where: {
-          id: OWNER_USER_ID,
-          role: "owner",
-          passwordHash: null,
-        },
-        data: {
-          name,
-          email: normalizedEmail,
-          passwordHash,
-        },
-      });
-
-      if (claimed.count !== 1) {
-        return {
-          ok: false as const,
-          error: "Owner account has already been claimed.",
-        };
-      }
-
-      return { ok: true as const, userId: OWNER_USER_ID };
-    });
-  } catch (error) {
-    if (isUniqueConstraintError(error)) {
-      return {
-        ok: false,
-        error: "An account with this email already exists.",
-      };
-    }
-    throw error;
-  }
 }
 
 export async function changeUserPassword({

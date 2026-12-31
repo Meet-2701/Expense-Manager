@@ -143,40 +143,6 @@ export function parseSignupForm(
   };
 }
 
-export function parseClaimForm(formData: FormData): ValidationResult<{
-  passcode: string;
-  name: string;
-  email: string;
-  password: string;
-}> {
-  const passcode = readString(formData, "passcode");
-  if (!passcode || passcode.length > MAX_PASSWORD_LENGTH) {
-    return { ok: false, error: "Enter your current passcode." };
-  }
-
-  const name = validateName(readString(formData, "name"));
-  if (!name.ok) return name;
-
-  const email = validateEmail(readString(formData, "email"));
-  if (!email.ok) return email;
-
-  const password = validateNewPassword(
-    readString(formData, "password"),
-    readString(formData, "confirmPassword"),
-  );
-  if (!password.ok) return password;
-
-  return {
-    ok: true,
-    value: {
-      passcode,
-      name: name.value,
-      email: email.value,
-      password: password.value,
-    },
-  };
-}
-
 export function parseChangePasswordForm(formData: FormData): ValidationResult<{
   currentPassword: string;
   newPassword: string;

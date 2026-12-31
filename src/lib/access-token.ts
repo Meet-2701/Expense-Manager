@@ -3,7 +3,6 @@ import { isSafeId } from "./validation";
 
 export const ACCESS_COOKIE = "khata_access";
 export const REFRESH_COOKIE = "khata_refresh";
-export const LEGACY_SESSION_COOKIE = "khata_session";
 
 export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60; // 15 minutes
 export const REFRESH_INACTIVITY_TTL_SECONDS = 7 * 24 * 60 * 60; // 7 days

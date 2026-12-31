@@ -3,7 +3,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { LoginForm } from "@/components/auth-forms";
 import { APP_ICON, APP_NAME } from "@/lib/app-env";
-import { isOwnerUnclaimed } from "@/lib/auth";
 import { sessionSecretConfigured } from "@/lib/session";
 
 export const metadata: Metadata = {
@@ -17,7 +16,6 @@ export default async function LoginPage({
 }) {
   const { registered, reason } = await searchParams;
   const configured = sessionSecretConfigured();
-  const unclaimedOwner = configured ? await isOwnerUnclaimed() : false;
 
   return (
     <div className="mx-auto flex min-h-[75dvh] w-full max-w-[380px] flex-col justify-center px-2">
@@ -83,18 +81,6 @@ export default async function LoginPage({
                 Create an account
               </Link>
             </p>
-
-            {unclaimedOwner ? (
-              <div className="mt-4 border-t border-rule/70 pt-4 text-center text-[13px] text-muted">
-                Existing owner?{" "}
-                <Link
-                  href="/claim"
-                  className="font-medium text-accent underline-offset-4 hover:underline"
-                >
-                  Claim your ledger
-                </Link>
-              </div>
-            ) : null}
           </>
         ) : (
           <div className="mt-5 text-[13px] leading-relaxed text-muted">

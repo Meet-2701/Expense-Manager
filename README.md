@@ -68,7 +68,6 @@ Personal expense ledger for tracking money going out (`give`) and coming in (`ge
 | `npm run db:deploy` | Apply pending Prisma migrations |
 | `npm run db:seed` | Seed the database with preset categories and demo rows |
 | `npm run db:studio` | Open Prisma Studio |
-| `npm run passcode:hash` | Generate a scrypt passcode hash and `AUTH_SECRET` |
 
 ## Documentation
 

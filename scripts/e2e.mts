@@ -39,21 +39,19 @@ const {
   totalsForGroup,
   categoryTotals,
 } = await import("../src/lib/ledger.ts");
-const { hashPasscode, verifyPasscodeHash, passcodeConfigured } = await import(
-  "../src/lib/passcode.ts"
+const { hashPassword, verifyPasswordHash } = await import(
+  "../src/lib/password.ts"
 );
 const {
   isSafeId,
   parseLoginForm,
   parseSignupForm,
-  parseClaimForm,
 } = await import("../src/lib/validation.ts");
 const {
   registerMember,
   authenticateUser,
-  claimOwnerAccount,
-  OWNER_USER_ID,
 } = await import("../src/lib/auth.ts");
+const OWNER_USER_ID = "owner";
 const {
   createAuthSession,
   verifyAccessToken,
@@ -176,18 +174,6 @@ try {
         email: "mismatch@example.com",
         password: "Password1",
         confirmPassword: "Password2",
-      }),
-    ).ok === false,
-  );
-  check(
-    "parseClaimForm rejects empty passcode",
-    parseClaimForm(
-      form({
-        passcode: "",
-        name: "Owner",
-        email: "owner@example.com",
-        password: "Password1",
-        confirmPassword: "Password1",
       }),
     ).ok === false,
   );
@@ -537,23 +523,11 @@ try {
     !revokedRefresh.ok && revokedRefresh.reason === "revoked",
   );
 
-  // 7. Scrypt + owner claim safety
-  const stored = await hashPasscode("correct horse battery");
-  check("hash verifies the right passcode", await verifyPasscodeHash("correct horse battery", stored));
-  check("hash rejects the wrong passcode", (await verifyPasscodeHash("wrong", stored)) === false);
+  // 7. Scrypt password hashing
+  const stored = await hashPassword("correct horse battery");
+  check("hash verifies the right password", await verifyPasswordHash("correct horse battery", stored));
+  check("hash rejects the wrong password", (await verifyPasswordHash("wrong", stored)) === false);
   check("hash is salted (scrypt format)", stored.startsWith("scrypt:16384:8:1:"));
-
-  if (passcodeConfigured()) {
-    const badClaim = await claimOwnerAccount({
-      passcode: "definitely-wrong-passcode",
-      name: "Attacker",
-      email: `attacker-${runTag}@example.com`,
-      password: "Password1!",
-    });
-    check("claimOwnerAccount rejects wrong passcode", !badClaim.ok);
-  } else {
-    console.log("SKIP  claimOwnerAccount wrong-passcode check (PASSCODE_HASH not set)");
-  }
 
   // 8. Postgres rate limiting
   const rlKey = hashRateLimitKey("e2e:test", runTag);

@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import {
   ACCESS_COOKIE,
-  LEGACY_SESSION_COOKIE,
   REFRESH_COOKIE,
   accessCookieOptions,
   expiredCookieOptions,
@@ -86,7 +85,6 @@ export async function requireUserForAction(): Promise<AccessTokenPayload> {
       if (refreshed.refreshToken) {
         store.set(REFRESH_COOKIE, refreshed.refreshToken, refreshCookieOptions());
       }
-      store.set(LEGACY_SESSION_COOKIE, "", expiredCookieOptions());
       return {
         userId: refreshed.userId,
         sessionId: refreshed.sessionId,
@@ -97,7 +95,6 @@ export async function requireUserForAction(): Promise<AccessTokenPayload> {
     const expired = expiredCookieOptions();
     store.set(ACCESS_COOKIE, "", expired);
     store.set(REFRESH_COOKIE, "", expired);
-    store.set(LEGACY_SESSION_COOKIE, "", expired);
 
     // Only a genuine DB expiry means "7 days inactive"; revoked/reused
     // sessions get the generic signed-out message instead.

@@ -48,7 +48,7 @@ const items = [
 export function TabBar() {
   const { current, navigate } = usePendingPathname();
 
-  if (current === "/login" || current === "/signup" || current === "/claim") {
+  if (current === "/login" || current === "/signup") {
     return null;
   }
 

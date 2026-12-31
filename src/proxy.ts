@@ -1,7 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import {
   ACCESS_COOKIE,
-  LEGACY_SESSION_COOKIE,
   REFRESH_COOKIE,
   isRefreshTokenFormat,
   sessionSecretConfigured,
@@ -9,7 +8,7 @@ import {
 } from "./lib/access-token";
 import { buildRedirectUrl, clearAuthCookies } from "./lib/http-auth";
 
-const AUTH_PAGES = new Set(["/login", "/signup", "/claim"]);
+const AUTH_PAGES = new Set(["/login", "/signup"]);
 const AUTH_API_ROUTES = new Set(["/api/auth/refresh", "/api/auth/logout"]);
 
 /**
@@ -31,12 +30,18 @@ export async function proxy(request: NextRequest) {
     if (process.env.NODE_ENV === "production") {
       return new NextResponse(
         "Auth is not configured. Set AUTH_SECRET (32+ chars), then redeploy.",
-        { status: 503, headers: { "content-type": "text/plain; charset=utf-8" } },
+        {
+          status: 503,
+          headers: { "content-type": "text/plain; charset=utf-8" },
+        },
       );
     }
     if (pathname === "/login") return NextResponse.next();
     if (pathname.startsWith("/api/")) {
-      return NextResponse.json({ error: "Auth is not configured" }, { status: 503 });
+      return NextResponse.json(
+        { error: "Auth is not configured" },
+        { status: 503 },
+      );
     }
     return NextResponse.redirect(buildRedirectUrl(request, "/login"));
   }
@@ -74,11 +79,7 @@ export async function proxy(request: NextRequest) {
     );
   }
 
-  const hasStaleCookie = Boolean(
-    accessToken ||
-      refreshToken ||
-      request.cookies.get(LEGACY_SESSION_COOKIE)?.value,
-  );
+  const hasStaleCookie = Boolean(accessToken || refreshToken);
 
   if (AUTH_PAGES.has(pathname)) {
     const res = NextResponse.next();

@@ -1,4 +1,4 @@
-﻿import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { MAX_PASSWORD_LENGTH } from "./validation";
 
 export { MAX_PASSWORD_LENGTH };
@@ -32,20 +32,18 @@ const KEY_LENGTH = 64;
 /**
  * Stored format: `scrypt:N:r:p:saltBase64:keyBase64`.
  *
- * Deliberately not `$`-separated. Next.js runs every value from `.env.local`
- * through `@next/env`'s expander, which rewrites `$name` to an empty string
- * when `name` is not a real variable — a `$`-delimited hash arrives in the app
- * mangled and the gate silently falls back to "not configured".
+ * Uses `:` rather than `$` so env loaders that expand `$name` cannot mangle
+ * stored hashes.
  */
-export async function hashPasscode(passcode: string): Promise<string> {
-  if (!passcode || passcode.length > MAX_PASSWORD_LENGTH) {
+export async function hashPassword(password: string): Promise<string> {
+  if (!password || password.length > MAX_PASSWORD_LENGTH) {
     throw new Error(
       `Password must be between 1 and ${MAX_PASSWORD_LENGTH} characters`,
     );
   }
 
   const salt = randomBytes(16);
-  const key = (await scryptAsync(passcode.normalize("NFKC"), salt, KEY_LENGTH, {
+  const key = (await scryptAsync(password.normalize("NFKC"), salt, KEY_LENGTH, {
     N,
     r: R,
     p: P,
@@ -61,11 +59,11 @@ export async function hashPasscode(passcode: string): Promise<string> {
   ].join(":");
 }
 
-export async function verifyPasscodeHash(
-  passcode: string,
+export async function verifyPasswordHash(
+  password: string,
   stored: string | undefined,
 ): Promise<boolean> {
-  if (!passcode || passcode.length > MAX_PASSWORD_LENGTH || !stored) {
+  if (!password || password.length > MAX_PASSWORD_LENGTH || !stored) {
     return false;
   }
 
@@ -93,7 +91,7 @@ export async function verifyPasscodeHash(
   if (salt.length === 0 || expected.length === 0) return false;
 
   const actual = (await scryptAsync(
-    passcode.normalize("NFKC"),
+    password.normalize("NFKC"),
     salt,
     expected.length,
     {
@@ -104,18 +102,4 @@ export async function verifyPasscodeHash(
   )) as Buffer;
 
   return actual.length === expected.length && timingSafeEqual(actual, expected);
-}
-
-export const hashPassword = hashPasscode;
-export const verifyPasswordHash = verifyPasscodeHash;
-
-/** True when a legacy PASSCODE_HASH is set for the one-time owner claim flow. */
-export function passcodeConfigured(): boolean {
-  return /^scrypt[$:]/.test(process.env.PASSCODE_HASH ?? "");
-}
-
-/** True when AUTH_SECRET is configured with sufficient entropy (32+ chars). */
-export function authConfigured(): boolean {
-  const secret = process.env.AUTH_SECRET;
-  return Boolean(secret && secret.length >= 32);
 }

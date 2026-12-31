@@ -1,7 +1,6 @@
 import type { NextRequest, NextResponse } from "next/server";
 import {
   ACCESS_COOKIE,
-  LEGACY_SESSION_COOKIE,
   REFRESH_COOKIE,
   accessCookieOptions,
   expiredCookieOptions,
@@ -71,7 +70,6 @@ export function clearAuthCookies(response: NextResponse): void {
   const expired = expiredCookieOptions();
   response.cookies.set(ACCESS_COOKIE, "", expired);
   response.cookies.set(REFRESH_COOKIE, "", expired);
-  response.cookies.set(LEGACY_SESSION_COOKIE, "", expired);
 }
 
 export function applyAuthCookies(
@@ -83,5 +81,4 @@ export function applyAuthCookies(
   if (refreshToken) {
     response.cookies.set(REFRESH_COOKIE, refreshToken, refreshCookieOptions());
   }
-  response.cookies.set(LEGACY_SESSION_COOKIE, "", expiredCookieOptions());
 }

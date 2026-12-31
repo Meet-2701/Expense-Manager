@@ -16,10 +16,8 @@ function isAuthPagePath(path: string): boolean {
   return (
     path === "/login" ||
     path === "/signup" ||
-    path === "/claim" ||
     path.startsWith("/login?") ||
-    path.startsWith("/signup?") ||
-    path.startsWith("/claim?")
+    path.startsWith("/signup?")
   );
 }
 

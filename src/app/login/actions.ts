@@ -1,16 +1,13 @@
 "use server";
 
-import { updateTag } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   authenticateUser,
   changeUserPassword,
-  claimOwnerAccount,
   registerMember,
 } from "@/lib/auth";
 import { getSession, requireUserForAction } from "@/lib/auth-guard";
-import { passcodeConfigured } from "@/lib/passcode";
 import {
   clearRateLimit,
   getClientIp,
@@ -20,7 +17,6 @@ import {
 } from "@/lib/rate-limit";
 import {
   ACCESS_COOKIE,
-  LEGACY_SESSION_COOKIE,
   REFRESH_COOKIE,
   accessCookieOptions,
   createAuthSession,
@@ -33,7 +29,6 @@ import {
 } from "@/lib/session";
 import {
   parseChangePasswordForm,
-  parseClaimForm,
   parseLoginForm,
   parseSignupForm,
 } from "@/lib/validation";
@@ -52,9 +47,6 @@ const LOGIN_ACCT_LIMIT = 5;
 const SIGNUP_WINDOW_MS = 15 * 60 * 1000;
 const SIGNUP_IP_LIMIT = 5;
 
-const CLAIM_WINDOW_MS = 15 * 60 * 1000;
-const CLAIM_IP_LIMIT = 5;
-
 const CHANGE_PASSWORD_WINDOW_MS = 15 * 60 * 1000;
 const CHANGE_PASSWORD_IP_LIMIT = 15;
 const CHANGE_PASSWORD_USER_LIMIT = 5;
@@ -63,7 +55,6 @@ async function setSessionCookies(accessToken: string, refreshToken: string) {
   const store = await cookies();
   store.set(ACCESS_COOKIE, accessToken, accessCookieOptions());
   store.set(REFRESH_COOKIE, refreshToken, refreshCookieOptions());
-  store.set(LEGACY_SESSION_COOKIE, "", expiredCookieOptions());
 }
 
 async function clearSessionCookies() {
@@ -71,7 +62,6 @@ async function clearSessionCookies() {
   const expired = expiredCookieOptions();
   store.set(ACCESS_COOKIE, "", expired);
   store.set(REFRESH_COOKIE, "", expired);
-  store.set(LEGACY_SESSION_COOKIE, "", expired);
 }
 
 export async function login(
@@ -150,46 +140,6 @@ export async function signup(
   }
 
   redirect("/login?registered=1");
-}
-
-export async function claimOwner(
-  _previous: AuthFormState,
-  formData: FormData,
-): Promise<AuthFormState> {
-  if (!sessionSecretConfigured() || !passcodeConfigured()) {
-    return { error: "Legacy passcode claim is not configured on this server." };
-  }
-
-  const headerList = await headers();
-  const clientIp = getClientIp(headerList);
-  const claimIpKey = hashRateLimitKey("claim:ip", clientIp);
-
-  if (await isRateLimited(claimIpKey, CLAIM_IP_LIMIT, CLAIM_WINDOW_MS)) {
-    return { error: "Too many attempts. Wait 15 minutes and try again." };
-  }
-
-  const parsed = parseClaimForm(formData);
-  if (!parsed.ok) {
-    return { error: parsed.error };
-  }
-
-  const claimed = await claimOwnerAccount(parsed.value);
-  if (!claimed.ok) {
-    await recordRateLimitFailure(claimIpKey, CLAIM_WINDOW_MS);
-    return { error: claimed.error };
-  }
-
-  await clearRateLimit(claimIpKey);
-  updateTag("user:owner");
-
-  const session = await createAuthSession(
-    claimed.userId,
-    "owner",
-    headerList.get("user-agent"),
-  );
-  await setSessionCookies(session.accessToken, session.refreshToken);
-
-  redirect("/");
 }
 
 export async function logout() {
